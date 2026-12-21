@@ -116,6 +116,11 @@ a{color:var(--accent2);text-decoration:none;}
 
 /* TABLE */
 .table-wrap{overflow-x:auto;}
+.nome-mais{display:flex;align-items:center;gap:12px;}
+.btn-mais{flex:none;width:38px;height:38px;border:0;border-radius:12px;background:linear-gradient(135deg,#3b9bff,#1c4fc4);color:#fff;font:700 22px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(28,79,196,.35);}
+.btn-mais:hover{filter:brightness(1.12);}
+.btn-mais:active{transform:scale(.94);}
+.btn-mais:focus-visible{outline:3px solid #9cc8ff;outline-offset:2px;}
 table{width:100%;border-collapse:collapse;font-size:13px;}
 th{text-align:left;padding:10px 14px;color:var(--text3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;border-bottom:1px solid var(--border);white-space:nowrap;}
 td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
@@ -1592,7 +1597,7 @@ function renderClientes() {
     <div class="table-wrap">
       ${lista.length ? `<table><thead><tr><th>Nome</th><th>Documento</th><th>Tipo</th><th>Responsável</th><th>Contato</th><th>Honorário</th><th>Status</th><th></th></tr></thead><tbody>
       ${lista.map(c=>`<tr>
-        <td class="td-main" style="cursor:pointer" onclick="openClienteDetail('${c.id}')">${c.nome}</td>
+        <td class="td-main" style="cursor:pointer" onclick="openClienteDetail('${c.id}')"><div class="nome-mais"><button type="button" class="btn-mais" aria-label="Abrir informações de ${esc(c.nome)}" title="Ver informações">+</button><span>${esc(c.nome)}</span></div></td>
         <td style="font-family:var(--mono);font-size:12px;color:var(--text3)">${c.doc||'—'}</td>
         <td><span class="badge ${TIPOS_CLASS[c.tipo]}">${c.tipo==='SN' ? 'ME' : c.tipo}</span></td>
         <td>${c.responsavel||'—'}</td>
