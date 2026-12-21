@@ -68,7 +68,8 @@ async function ligar() {
 function semConexao(msg) {
   document.body.innerHTML = `<div class="sem-conexao"><div style="font-size:56px">📶</div><h2>Não consegui carregar o app</h2>
     <p>${esc(msg || 'Confira a sua internet e toque no botão. Seus dados estão guardados, nada foi perdido.')}</p>
-    <button class="bt laranja" onclick="location.reload()">Tentar de novo</button></div>`;
+    <button class="bt laranja" id="tentar-de-novo">Tentar de novo</button></div>`;
+  document.getElementById("tentar-de-novo").onclick = () => location.reload();
   if (!msg) setTimeout(() => location.reload(), 15000);
 }
 function toast(msg, tipo = '') {
