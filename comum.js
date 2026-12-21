@@ -31,6 +31,14 @@ function vencimentoDaRef(c, ref) {
   const m = chaveRef(ref).match(/^(\d{4})-(\d{2})$/);
   return m ? dataNoMes(+m[1], +m[2] - 1, c.vencimento || 10).toLocaleDateString('pt-BR') : '—';
 }
+// Valores adicionais do honorário: contrato, declaração... O "valor" do mês já inclui a soma deles
+function adicionaisDe(p) {
+  let l = p && p.adicionais;
+  if (typeof l === 'string') { try { l = JSON.parse(l); } catch (e) { l = null; } }
+  return Array.isArray(l) ? l.filter(a => a && Number(a.valor) > 0).map(a => ({ nome: String(a.nome || 'Adicional'), valor: Number(a.valor) })) : [];
+}
+function somaAdicionais(l) { return Math.round(l.reduce((s, a) => s + a.valor, 0) * 100) / 100; }
+function textoAdicionais(l) { return l.map(a => `${a.nome} ${brl(a.valor)}`).join(', '); }
 // Bloco "Pague com PIX" que sai no recibo, quando o cliente tem chave PIX cadastrada
 function tipoChavePix(chave) {
   const k = String(chave || '').trim();
@@ -62,6 +70,7 @@ function blocoPixRecibo(c, emp) {
 function htmlRecibo(pagamento, clienteOriginal, empOriginal, imprimir) {
   const limpar = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]));
   const p = { ...limpar(pagamento), saidas: (pagamento.saidas || []).map(limpar) };
+  const extras = adicionaisDe(pagamento).map(limpar);
   const c = limpar(clienteOriginal), emp = empOriginal ? limpar(empOriginal) : null;
   const pendente = pagamentoPendente(p);
   const vencimento = vencimentoDaRef(c, p.ref);
@@ -176,6 +185,12 @@ function htmlRecibo(pagamento, clienteOriginal, empOriginal, imprimir) {
         <div class="valor-extenso">${valorExtenso(p.valor)}</div>
       </div>
 
+      ${extras.length ? `
+      <div style="background:#f8faff;border:1px solid #cfe0fb;border-radius:10px;padding:14px 18px;margin-bottom:20px">
+        <div style="font-size:10px;font-weight:700;color:#1a5eaa;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #cfe0fb">O que está incluído</div>
+        ${[...(p.valor - somaAdicionais(extras) > 0.004 ? [{ nome: 'Honorário mensal', valor: p.valor - somaAdicionais(extras) }] : []), ...extras].map(a => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px"><span style="color:#555">${a.nome}</span><span style="font-weight:600;color:#333;white-space:nowrap">${brl(a.valor)}</span></div>`).join('')}
+      </div>` : ''}
+
       ${(p.saidas && p.saidas.length) ? `
       <div style="background:#fff8f0;border:1px solid #ffd0a0;border-radius:10px;padding:14px 18px;margin-bottom:20px">
         <div style="font-size:10px;font-weight:700;color:#c05800;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #ffd0a0">Saídas / Descontos</div>
@@ -205,7 +220,7 @@ function htmlRecibo(pagamento, clienteOriginal, empOriginal, imprimir) {
         <strong>R$ ${p.valor.toLocaleString('pt-BR',{minimumFractionDigits:2})} (${valorExtenso(p.valor)})</strong>,
         referente à prestação de serviços contábeis do período <strong>${p.ref}</strong>,
         compreendendo escrituração fiscal, elaboração e entrega de obrigações acessórias
-        e assessoria tributária, conforme contrato de prestação de serviços vigente entre as partes.
+        e assessoria tributária${extras.length ? ', além de ' + extras.map(a => a.nome).join(', ') : ''}, conforme contrato de prestação de serviços vigente entre as partes.
         ${pendente ? `Vencimento: <strong>${vencimento}</strong>` : `Forma de pagamento: <strong>${p.forma}</strong>`}.`}
       </div>
 

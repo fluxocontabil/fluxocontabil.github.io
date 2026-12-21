@@ -79,7 +79,7 @@ main{max-width:980px;margin:-46px auto 0;padding:0 16px;position:relative;}
 <body>
 <div id="app"><div class="tela"><div><p>Abrindo seu portal...</p></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comum.js?v=1"></script>
+<script src="../comum.js?v=2"></script>
 <script>
 const banco = window.supabase.createClient('https://udawfwynbenufpjmcqvp.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkYXdmd3luYmVudWZwam1jcXZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNzk4MDYsImV4cCI6MjA5MTk1NTgwNn0.6zQXCHzSVo1mQJiD9yBk-RL7GKWCdHaSrRd_Pb1JdNk', { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'portal-cliente' } });
 const app = document.getElementById('app');
@@ -159,7 +159,7 @@ function blocoPix() {
 }
 function seloPend(p) { return p.atrasado ? '<span class="selo venc">Vencido</span>' : '<span class="selo pend">Pendente</span>'; }
 function linhaPendente(p, i) {
-  return `<div class="linha"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · vence ${vencimentoDaRef(D.cliente, p.ref)}</span></div>${seloPend(p)}
+  return `<div class="linha"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · vence ${vencimentoDaRef(D.cliente, p.ref)}${textoAdicionais(adicionaisDe(p)) ? ` · inclui ${esc(textoAdicionais(adicionaisDe(p)))}` : ""}</span></div>${seloPend(p)}
     <button class="btn" onclick="verRecibo('pendentes',${i})">🧾 Ver</button><button class="btn" onclick="comprovante(${i})">📎 Já paguei</button></div>`;
 }
 function nomeEntrega(e) {
