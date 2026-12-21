@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1446b8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Portal do Cliente">
+<link rel="icon" type="image/png" href="../icon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Portal do Cliente</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#1c4fc4;--azul2:#2f6bff;--fundo:#e9effb;--card:#fff;--texto:#14213d;--texto2:#5a6785;--linha:#dfe6f5;--verde:#12805c;--verde-f:#e2f6ee;--laranja:#b45309;--laranja-f:#fff1de;--vermelho:#c0322b;--vermelho-f:#fde9e7;--suave:#f3f6fd;}
+@media (prefers-color-scheme:dark){:root{--fundo:#0b1224;--card:#141d35;--texto:#e8edfa;--texto2:#9aa8c9;--linha:#26324f;--verde:#4ad3a0;--verde-f:#10312a;--laranja:#f5b05c;--laranja-f:#37280f;--vermelho:#ff8a80;--vermelho-f:#3a1a1c;--suave:#1a2543;--azul2:#6c98ff;}}
+*{box-sizing:border-box;margin:0;padding:0;}
+[hidden]{display:none!important;}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--fundo);color:var(--texto);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;}
+button,input,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;}
+:focus-visible{outline:3px solid var(--azul2);outline-offset:2px;}
+.topo{position:relative;background:linear-gradient(135deg,#0f3aa3,#1c4fc4 45%,#3d7bff);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 78px;overflow:hidden;}
+.topo svg{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:56px;fill:var(--fundo);}
+.topo svg path:first-child{opacity:.35;}
+.dentro{max-width:980px;margin:0 auto;position:relative;}
+.escritorio{font-size:13px;opacity:.85;font-weight:600;}
+.topo h1{font-size:23px;font-weight:800;line-height:1.25;margin-top:4px;overflow-wrap:anywhere;}
+.topo p{font-size:13px;opacity:.85;margin-top:4px;}
+main{max-width:980px;margin:-46px auto 0;padding:0 16px;position:relative;}
+.grade{display:grid;gap:14px;}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 6px 24px rgba(20,40,100,.08);border:1px solid var(--linha);}
+.card h2{font-size:16px;font-weight:800;margin-bottom:12px;}
+.valor{font-size:32px;font-weight:800;letter-spacing:-.5px;margin:2px 0 4px;}
+.sub{font-size:13px;color:var(--texto2);line-height:1.55;}
+.btn{border:0;border-radius:13px;padding:12px 16px;min-height:44px;font-weight:700;font-size:14px;background:var(--suave);color:var(--texto);}
+.btn.forte{background:linear-gradient(135deg,#1c4fc4,#2f6bff);color:#fff;}
+.btn:disabled{opacity:.6;cursor:wait;}
+.botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.pix{background:var(--verde-f);border:1.5px dashed var(--verde);border-radius:14px;padding:13px;margin-top:14px;}
+.pix small{font-size:11px;font-weight:700;color:var(--verde);text-transform:uppercase;letter-spacing:.6px;}
+.pix strong{display:block;font-size:16px;margin:4px 0;overflow-wrap:anywhere;user-select:all;}
+.linha{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--linha);flex-wrap:wrap;}
+.linha:first-of-type{border-top:0;padding-top:2px;}
+.linha .meio{flex:1;min-width:150px;}
+.linha b{font-size:14px;font-weight:700;display:block;overflow-wrap:anywhere;}
+.selo{font-size:12px;font-weight:700;border-radius:99px;padding:5px 11px;white-space:nowrap;}
+.selo.ok{background:var(--verde-f);color:var(--verde);}
+.selo.pend{background:var(--laranja-f);color:var(--laranja);}
+.selo.venc{background:var(--vermelho-f);color:var(--vermelho);}
+.vazio{font-size:14px;color:var(--texto2);padding:6px 0;}
+.menu{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--linha);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:10;}
+.menu button{flex:1;background:none;border:0;border-radius:12px;padding:7px 2px;font-size:11.5px;font-weight:700;color:var(--texto2);min-height:52px;}
+.menu button span{display:block;font-size:19px;margin-bottom:2px;}
+.menu button[aria-current=page]{color:var(--azul2);background:var(--suave);}
+.campo{width:100%;border:1.5px solid var(--linha);background:var(--suave);border-radius:12px;padding:12px;font-size:16px;margin-top:10px;}
+.solta{display:block;border:2px dashed var(--azul2);border-radius:16px;padding:22px 14px;text-align:center;font-weight:700;cursor:pointer;background:var(--suave);}
+.solta:focus-within{outline:3px solid var(--azul2);}
+.solta input{position:absolute;opacity:0;width:1px;height:1px;}
+.aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:#14213d;color:#fff;border-radius:14px;padding:12px 18px;font-size:14px;font-weight:600;z-index:60;max-width:calc(100vw - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3);}
+.tela{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;background:linear-gradient(135deg,#0f3aa3,#3d7bff);color:#fff;margin-bottom:-90px;}
+.tela div{max-width:340px;} .tela h1{font-size:21px;margin:12px 0 8px;} .tela p{font-size:15px;line-height:1.6;opacity:.9;margin-bottom:18px;}
+.recibo{position:fixed;inset:0;background:#dfe5f2;z-index:50;display:flex;flex-direction:column;}
+.recibo header{display:flex;gap:8px;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);}
+.recibo .rolar{flex:1;overflow:auto;}
+.recibo iframe{border:0;width:820px;height:1180px;transform-origin:0 0;display:block;}
+@media (min-width:820px){
+  body{padding-bottom:40px;}
+  .topo{padding-bottom:128px;} .topo h1{font-size:29px;}
+  main{margin-top:-98px;}
+  .menu{position:static;max-width:948px;margin:0 auto 16px;border:1px solid var(--linha);border-radius:18px;padding:6px;gap:4px;}
+  .menu button{font-size:14px;min-height:44px;} .menu button span{display:inline;margin-right:7px;font-size:16px;}
+  .grade.duas{grid-template-columns:1fr 1fr;align-items:start;}
+  .aviso{bottom:28px;}
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="tela"><div><p>Abrindo seu portal...</p></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../comum.js?v=1"></script>
+<script>
+const banco = window.supabase.createClient('https://udawfwynbenufpjmcqvp.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkYXdmd3luYmVudWZwam1jcXZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNzk4MDYsImV4cCI6MjA5MTk1NTgwNn0.6zQXCHzSVo1mQJiD9yBk-RL7GKWCdHaSrRd_Pb1JdNk', { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'portal-cliente' } });
+const app = document.getElementById('app');
+let token = '', D = null, aba = 'inicio', instalar = null, observacao = '';
+
+// O código do cliente vem depois do # do link: essa parte não é enviada para o servidor do site
+function lerToken() {
+  const m = location.hash.match(/c=([A-Za-z0-9_-]{24,})/);
+  try {
+    if (m) localStorage.setItem('portal_codigo', m[1]);
+    return m ? m[1] : localStorage.getItem('portal_codigo') || '';
+  } catch (e) { return m ? m[1] : ''; }
+}
+function tela(icone, titulo, texto, tentar) {
+  app.innerHTML = `<div class="tela"><div><div style="font-size:44px">${icone}</div><h1>${titulo}</h1><p>${texto}</p>${tentar ? '<button class="btn" onclick="abrir()">Tentar de novo</button>' : ''}</div></div>`;
+}
+let relogioAviso;
+function avisar(texto) {
+  document.querySelector('.aviso')?.remove();
+  const a = document.createElement('div');
+  a.className = 'aviso'; a.setAttribute('role', 'status'); a.textContent = texto;
+  document.body.append(a);
+  clearTimeout(relogioAviso); relogioAviso = setTimeout(() => a.remove(), 4500);
+}
+
+async function buscar() {
+  const { data, error } = await banco.rpc('portal_dados', { p_token: token });
+  if (error) throw error;
+  if (!data) return false;
+  D = data;
+  D.cliente.doc = D.cliente.cpf_cnpj || '';
+  D.cliente.honorario = parseFloat(D.cliente.honorario) || 0;
+  D.cliente.vencimento = parseInt(D.cliente.vencimento) || 10;
+  D.pagos = D.honorarios.map((h, i) => ({ ...h, id: String(h.id ?? i), ref: h.referencia, data: h.data_pgto, valor: +h.valor || 0, valorLiquido: +h.valor_liquido || 0,
+    saidas: typeof h.saidas === 'string' ? JSON.parse(h.saidas) : h.saidas || [] }));
+  D.pendentes = listarPendentes();
+  D.pagos = D.pagos.filter(p => !pagamentoPendente(p));
+  return true;
+}
+async function abrir() {
+  token = lerToken();
+  if (!token) return tela('🔗', 'Abra pelo link do seu contador', 'Use o link que o escritório enviou para você. Ele abre direto as suas informações.');
+  try {
+    if (!await buscar()) return tela('🔒', 'Este link não vale mais', 'O escritório trocou ou desligou este acesso. Peça um link novo ao seu contador.');
+  } catch (e) {
+    console.error(e);
+    return tela('📡', 'Não foi possível abrir', 'Confira sua internet e tente de novo.', true);
+  }
+  prepararInstalacao();
+  mostrar();
+}
+
+// O que o cliente deve: lançado como "Em Aberto" pelo escritório ou mês sem pagamento
+function listarPendentes() {
+  const c = D.cliente, k = r => chaveRef(r);
+  const pagos = new Set(D.pagos.filter(p => !pagamentoPendente(p)).map(p => k(p.ref)));
+  const lista = D.pagos.filter(p => pagamentoPendente(p) && !pagos.has(k(p.ref)));
+  const lancados = new Set(lista.map(p => k(p.ref)));
+  if (c.status === 'Ativo' && c.honorario > 0) {
+    mesesSemPagamento(c, ref => pagos.has(k(ref)) || lancados.has(k(ref))).forEach(m =>
+      lista.push({ id: 'P' + k(m.ref).replace('-', ''), ref: m.ref, valor: c.honorario, saidas: [], forma: 'Em Aberto', data: hojeYmd() }));
+  }
+  return lista.map(p => ({ ...p, atrasado: vencida(p.ref) })).sort((a, b) => k(a.ref).localeCompare(k(b.ref)));
+}
+function vencida(ref) {
+  const m = chaveRef(ref).match(/^(\d{4})-(\d{2})$/);
+  return !!m && ymdLocal(dataNoMes(+m[1], +m[2] - 1, D.cliente.vencimento)) < hojeYmd();
+}
+const dia = d => d ? new Date(String(d).length === 10 ? d + 'T12:00' : d).toLocaleDateString('pt-BR') : '—';
+const tamanho = b => !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const chavePix = () => (D.cliente.chave_pix || D.escritorio?.chave_pix || '').trim();
+
+function blocoPix() {
+  const k = chavePix();
+  return k ? `<div class="pix"><small>PIX · ${esc(tipoChavePix(k))}</small><strong>${esc(k)}</strong><button class="btn" style="width:100%;margin-top:6px" onclick="copiarPix()">📋 Copiar chave PIX</button></div>`
+    : '<p class="sub" style="margin-top:10px">Fale com o escritório para saber como pagar.</p>';
+}
+function seloPend(p) { return p.atrasado ? '<span class="selo venc">Vencido</span>' : '<span class="selo pend">Pendente</span>'; }
+function linhaPendente(p, i) {
+  return `<div class="linha"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · vence ${vencimentoDaRef(D.cliente, p.ref)}</span></div>${seloPend(p)}
+    <button class="btn" onclick="verRecibo('pendentes',${i})">🧾 Ver</button><button class="btn" onclick="comprovante(${i})">📎 Já paguei</button></div>`;
+}
+function nomeEntrega(e) {
+  const id = String(e.tipo || '').replace(/^(imp|parc)-/, '');
+  const i = D.impostos.find(x => String(x.id) === id);
+  return i ? i.nome_imposto : 'Impostos do mês';
+}
+function linhaEntrega(e) {
+  return `<div class="linha"><div class="meio"><b>${esc(nomeEntrega(e))} · ${esc(e.ref)}</b><span class="sub">${+e.valor ? brl(e.valor) + ' · ' : ''}enviado em ${dia(e.entregue_em)}</span></div><span class="selo ok">✓ Enviado</span></div>`;
+}
+function linhaDoc(d, i) {
+  return `<div class="linha"><div class="meio"><b>${esc(d.nome)}</b><span class="sub">${esc(d.pasta)} · ${dia(d.criado_em)}${d.tamanho ? ' · ' + tamanho(d.tamanho) : ''}</span></div><button class="btn" onclick="baixar(${i},this)">⬇ Baixar</button></div>`;
+}
+
+const ABAS = {
+  inicio() {
+    const total = D.pendentes.reduce((s, p) => s + p.valor, 0), venc = D.pendentes.filter(p => p.atrasado).length;
+    const mes = refMes(new Date().getFullYear(), new Date().getMonth());
+    const faltaXml = D.xml_cobrado && !D.xml_envios.some(x => chaveRef(x.ref) === chaveRef(mes));
+    return `<div class="grade duas">
+      <section class="card">${total ? `<h2>Honorários a pagar</h2><div class="valor">${brl(total)}</div>
+        <p class="sub">${D.pendentes.map(p => esc(p.ref)).join(', ')}${venc ? ` · <b style="color:var(--vermelho)">${venc} vencido${venc > 1 ? 's' : ''}</b>` : ''}</p>${blocoPix()}
+        <div class="botoes"><button class="btn forte" onclick="ir('pagar')">Ver honorários</button></div>`
+        : '<h2>Honorários</h2><div class="valor" style="color:var(--verde);font-size:25px">✓ Tudo em dia</div><p class="sub">Você não tem honorário pendente.</p>'}</section>
+      <div class="grade">
+        ${faltaXml ? `<section class="card"><h2>📤 Envie o XML das suas notas</h2><p class="sub">O escritório ainda não recebeu os arquivos em ${mes}.</p><div class="botoes"><button class="btn forte" onclick="ir('docs')">Enviar agora</button></div></section>` : ''}
+        <section class="card"><h2>Últimos documentos</h2>${D.documentos.slice(0, 3).map(linhaDoc).join('') || '<p class="vazio">Nenhum documento liberado ainda.</p>'}</section>
+        <section class="card" id="card-instalar" ${instalado() ? 'hidden' : ''}><h2>📱 Deixe na tela do celular</h2><p class="sub" id="txt-instalar">${ehIphone() ? 'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".' : 'Abra como um aplicativo, sem procurar o link toda vez.'}</p>
+          ${ehIphone() ? '' : '<div class="botoes"><button class="btn" onclick="instalarApp()">Instalar</button></div>'}</section>
+      </div></div>`;
+  },
+  pagar() {
+    return `<div class="grade duas"><section class="card"><h2>A pagar</h2>${D.pendentes.map(linhaPendente).join('') || '<p class="vazio">✓ Nenhum honorário pendente.</p>'}${D.pendentes.length ? blocoPix() + '<p class="sub" style="margin-top:10px">Depois de pagar, envie o comprovante. O escritório confere e o recibo passa para pago.</p>' : ''}</section>
+      <section class="card"><h2>Pagos</h2>${D.pagos.map((p, i) => `<div class="linha"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · pago em ${dia(p.data)}</span></div><span class="selo ok">✓ Pago</span><button class="btn" onclick="verRecibo('pagos',${i})">🧾 Recibo</button></div>`).join('') || '<p class="vazio">Nenhum pagamento registrado ainda.</p>'}</section></div>`;
+  },
+  impostos() {
+    const mes = refMes(new Date().getFullYear(), new Date().getMonth()), daqui = D.entregas.filter(e => chaveRef(e.ref) === chaveRef(mes));
+    const geral = daqui.some(e => !/^(imp|parc)-/.test(e.tipo));
+    const faltam = geral ? [] : D.impostos.filter(i => !daqui.some(e => String(e.tipo).replace(/^(imp|parc)-/, '') === String(i.id)));
+    return `<div class="grade duas"><section class="card"><h2>${mes}</h2>${daqui.map(linhaEntrega).join('')}${faltam.map(i => `<div class="linha"><div class="meio"><b>${esc(i.nome_imposto)}</b><span class="sub">O escritório ainda não marcou como enviado</span></div><span class="selo pend">Aguardando</span></div>`).join('')}${daqui.length + faltam.length ? '' : '<p class="vazio">Nenhum imposto neste mês.</p>'}</section>
+      <section class="card"><h2>Meses anteriores</h2>${D.entregas.filter(e => !daqui.includes(e)).map(linhaEntrega).join('') || '<p class="vazio">Ainda não há histórico.</p>'}</section></div>`;
+  },
+  docs() {
+    return `<div class="grade duas"><section class="card"><h2>📤 Enviar para o escritório</h2>
+        <label class="solta">Toque para escolher os arquivos<br><span class="sub">PDF, XML, ZIP, fotos ou planilhas, até 10 MB cada</span><input type="file" id="arquivos" multiple accept="${TIPOS.map(t => '.' + t).join(',')}" onchange="enviar(this)"></label>
+        <input class="campo" id="obs" maxlength="300" placeholder="Recado (opcional)" aria-label="Recado para o escritório" value="${esc(observacao)}" oninput="observacao=this.value">
+        <h2 style="margin-top:20px">Já enviados</h2>${D.enviados.map(d => `<div class="linha"><div class="meio"><b>${esc(d.nome)}</b><span class="sub">${dia(d.criado_em)}${d.obs ? ' · ' + esc(d.obs) : ''}</span></div><span class="selo ok">✓ Recebido</span></div>`).join('') || '<p class="vazio">Nada enviado ainda.</p>'}</section>
+      <section class="card"><h2>Documentos do escritório</h2>${D.documentos.map(linhaDoc).join('') || '<p class="vazio">Nenhum documento liberado ainda.</p>'}</section></div>`;
+  }
+};
+const MENU = [['inicio', '🏠', 'Início'], ['pagar', '💰', 'Honorários'], ['impostos', '🧾', 'Impostos'], ['docs', '📁', 'Documentos']];
+
+function mostrar() {
+  const c = D.cliente, e = D.escritorio || {};
+  app.innerHTML = `<header class="topo"><div class="dentro"><div class="escritorio">${esc(e.nome || 'Seu escritório contábil')}</div><h1>${esc(c.nome)}</h1><p>${esc(c.doc)}</p></div>
+    <svg viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30C200 0 380 58 600 30S1000 4 1200 30V60H0Z"/><path d="M0 42C220 62 400 20 640 40S1020 58 1200 36V60H0Z"/></svg></header>
+    <main><nav class="menu" aria-label="Partes do portal">${MENU.map(([id, ic, nome]) => `<button onclick="ir('${id}')" ${aba === id ? 'aria-current="page"' : ''}><span>${ic}</span>${nome}</button>`).join('')}</nav><div id="conteudo">${ABAS[aba]()}</div>
+    ${e.telefone || e.email ? `<p class="sub" style="text-align:center;padding:20px 0">${[e.telefone, e.email].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</main>`;
+}
+function ir(qual) { aba = qual; mostrar(); scrollTo(0, 0); }
+
+async function copiarPix() {
+  try { await navigator.clipboard.writeText(chavePix()); avisar('Chave PIX copiada. Cole no app do seu banco.'); }
+  catch (e) { avisar('Toque e segure na chave para copiar.'); }
+}
+function comprovante(i) { observacao = 'Comprovante do honorário de ' + D.pendentes[i].ref; ir('docs'); avisar('Escolha a foto ou o PDF do comprovante.'); }
+
+function verRecibo(lista, i) {
+  const p = D[lista][i];
+  const div = document.createElement('div');
+  div.className = 'recibo';
+  div.innerHTML = '<header><button class="btn">← Voltar</button><button class="btn forte">Salvar ou imprimir</button></header><div class="rolar"><iframe title="Recibo"></iframe></div>';
+  const [voltar, salvar] = div.querySelectorAll('button'), q = div.querySelector('iframe');
+  q.srcdoc = htmlRecibo(p, D.cliente, D.escritorio, false);
+  voltar.onclick = () => div.remove();
+  salvar.onclick = () => { q.contentWindow.focus(); q.contentWindow.print(); };
+  document.body.append(div);
+  const escala = Math.min(1, div.clientWidth / 820);
+  q.style.transform = `scale(${escala})`;
+  if (escala === 1) q.style.margin = '0 auto';
+  else q.parentElement.style.overflowX = 'hidden';
+}
+
+async function baixar(i, botao) {
+  const d = D.documentos[i];
+  botao.disabled = true;
+  try {
+    const { data, error } = await banco.storage.from('documentos').download(d.storage_path);
+    if (error) throw error;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(data); a.download = d.nome;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  } catch (e) { console.error(e); avisar('Não foi possível baixar. Tente de novo.'); }
+  botao.disabled = false;
+}
+
+const TIPOS = ['pdf', 'xml', 'zip', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'ofx'];
+async function enviar(campo) {
+  const arquivos = [...campo.files], recado = observacao.trim(), falhas = [];
+  if (!arquivos.length) return;
+  campo.disabled = true;
+  let certos = 0;
+  for (const a of arquivos) {
+    const ext = a.name.includes('.') ? a.name.split('.').pop().toLowerCase() : '';
+    if (!TIPOS.includes(ext)) { falhas.push(`${a.name}: tipo não aceito`); continue; }
+    if (a.size > 10 * 1024 * 1024) { falhas.push(`${a.name}: maior que 10 MB`); continue; }
+    if (!a.size) { falhas.push(`${a.name}: arquivo vazio`); continue; }
+    avisar(`Enviando ${certos + falhas.length + 1} de ${arquivos.length}...`);
+    try {
+      const caminho = `portal/${token}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const up = await banco.storage.from('documentos').upload(caminho, a);
+      if (up.error) throw up.error;
+      const reg = await banco.rpc('portal_registrar_arquivo', { p_token: token, p_path: caminho, p_nome: a.name, p_tamanho: a.size, p_tipo: a.type || ext, p_obs: recado || null });
+      if (reg.error) throw reg.error;
+      certos++;
+    } catch (e) { console.error(e); falhas.push(`${a.name}: não foi enviado, tente de novo`); }
+  }
+  if (certos && !falhas.length) observacao = '';
+  try { await buscar(); } catch (e) { console.error(e); }
+  ir('docs');
+  avisar([certos && (certos === 1 ? '✓ Arquivo recebido pelo escritório.' : `✓ ${certos} arquivos recebidos pelo escritório.`), ...falhas].filter(Boolean).join(' '));
+}
+
+// ---------- Instalar como aplicativo ----------
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ehIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+function prepararInstalacao() {
+  // No iPhone o atalho guarda o próprio link; nos outros o link vai dentro do manifesto
+  if (ehIphone()) { if (!location.hash) history.replaceState(null, '', '#c=' + token); return; }
+  if (document.querySelector('link[rel=manifest]')) return;
+  const aqui = location.origin + location.pathname, icone = t => ({ src: new URL(`../icon-${t}.png`, aqui).href, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any' });
+  const l = document.createElement('link');
+  l.rel = 'manifest';
+  l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
+    id: aqui, name: 'Portal do Cliente' + (D.escritorio?.nome ? ' · ' + D.escritorio.nome : ''), short_name: 'Meu Portal', lang: 'pt-BR',
+    start_url: aqui + '#c=' + token, scope: aqui, display: 'standalone', background_color: '#1c4fc4', theme_color: '#1446b8', icons: [icone(192), icone(512)] }));
+  document.head.append(l);
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; });
+async function instalarApp() {
+  if (!instalar) return avisar('No menu do navegador, escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');
+  instalar.prompt(); await instalar.userChoice; instalar = null;
+}
+addEventListener('hashchange', () => { if (/c=/.test(location.hash)) abrir(); });
+// Voltou para o app depois de um tempo: atualiza sozinho
+let vistoEm = Date.now();
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { vistoEm = Date.now(); return; }
+  if (D && Date.now() - vistoEm > 60000 && !document.querySelector('.recibo')) { try { if (await buscar()) mostrar(); else abrir(); } catch (e) {} }
+});
+abrir();
+</script>
+</body>
+</html>

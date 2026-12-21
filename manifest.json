@@ -3,7 +3,7 @@
   "short_name": "FluxoContábil",
   "description": "Gestão de clientes para escritórios contábeis",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "background_color": "#0d1117",
   "theme_color": "#1a7fe8",
