@@ -123,6 +123,12 @@ a{color:var(--accent2);text-decoration:none;}
 .arq-arquivo .arq-info,.arq-escolha .arq-arquivo .arq-info{min-width:0;flex-basis:0;}
 .arq-arquivo b{display:block;font-weight:600;}
 .arq-arquivo .arq-sub{display:block;}
+.arq-ver-modal{max-width:760px;}
+.arq-ver{display:flex;flex-direction:column;align-items:center;background:var(--bg3);border-radius:12px;padding:10px;min-height:120px;justify-content:center;}
+.arq-ver img{max-width:100%;max-height:62vh;border-radius:8px;object-fit:contain;}
+.arq-ver iframe{width:100%;height:62vh;border:0;border-radius:8px;background:#fff;}
+.arq-pagar{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px;line-height:1.5;}
+.arq-aviso-comp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13px;font-weight:600;color:var(--accent2);}
 .arq-chip{display:inline-flex;max-width:100%;border:1px solid var(--border);border-radius:9px;background:var(--bg3);overflow:hidden;}
 .arq-chip button{display:flex;align-items:center;gap:6px;min-width:0;min-height:34px;padding:4px 10px;font-size:12px;}
 .arq-chip button:hover{background:var(--bg4);}

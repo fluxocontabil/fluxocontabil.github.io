@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -649,7 +649,7 @@
 
 <script src="comum.js?v=2"></script>
 <script src="dados.js?v=1"></script>
-<script src="arquivo-base.js?v=1"></script>
+<script src="arquivo-base.js?v=3"></script>
 <script src="arquivo.js?v=1"></script>
 <script>
 // ============================================================
@@ -2425,7 +2425,9 @@ function renderAlertas() {
 
 
 
+let logoNovo;
 async function renderMinhaEmpresa() {
+  logoNovo = undefined;
   await carregarEmpresa();
   if (empresaFalhou) return '<div class="empty"><div class="empty-icon">📡</div><div class="empty-text">Não foi possível carregar os dados da empresa</div><div class="empty-sub">Confira a internet e abra esta tela de novo</div></div>';
   return `
@@ -2435,6 +2437,13 @@ async function renderMinhaEmpresa() {
     <div class="card-body">
       <div class="form-grid">
         <div class="form-group form-full"><label class="form-label">Nome da Empresa *</label><input id="emp-nome" class="form-input" placeholder="Ex: Contabilidade Silva & Associados" value="${dadosEmpresa?.nome||''}"></div>
+        <div class="form-group form-full"><label class="form-label">Logo do escritório <span style="font-weight:400;text-transform:none;letter-spacing:0">(aparece no portal do cliente)</span></label>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <div id="emp-logo-ver" style="width:64px;height:64px;border-radius:16px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:#667">${dadosEmpresa?.logo ? `<img src="${esc(dadosEmpresa.logo)}" alt="Logo atual" style="max-width:100%;max-height:100%;object-fit:contain">` : 'Sem logo'}</div>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer">📷 Escolher imagem<input type="file" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px" onchange="escolherLogo(this)"></label>
+            <button type="button" class="btn btn-secondary btn-sm" id="emp-logo-tirar" onclick="tirarLogo()" ${dadosEmpresa?.logo ? '' : 'hidden'}>Tirar logo</button>
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">PNG ou JPG. De preferência quadrada e com fundo branco ou transparente. Clique em Salvar Dados depois de escolher.</div></div>
         <div class="form-group"><label class="form-label">CNPJ</label><input id="emp-cnpj" class="form-input" placeholder="00.000.000/0001-00" value="${dadosEmpresa?.cnpj||''}"></div>
         <div class="form-group"><label class="form-label">Telefone</label><input id="emp-telefone" class="form-input" placeholder="(00) 00000-0000" value="${dadosEmpresa?.telefone||''}"></div>
         <div class="form-group form-full"><label class="form-label">Endereço</label><input id="emp-endereco" class="form-input" placeholder="Rua, número, bairro, cidade - UF" value="${dadosEmpresa?.endereco||''}"></div>
@@ -2449,6 +2458,34 @@ async function renderMinhaEmpresa() {
   </div>`;
 }
 
+// Logo: diminui para no máximo 256 px e guarda como imagem pequena
+async function escolherLogo(campo) {
+  const f = campo.files[0];
+  campo.value = '';
+  if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { showToast('Escolha uma imagem PNG ou JPG.', 'error'); return; }
+  try {
+    const img = await createImageBitmap(f), lado = 256, k = Math.min(1, lado / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    let url = cv.toDataURL('image/png');
+    if (url.length > 190000) {
+      const g = cv.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      url = cv.toDataURL('image/jpeg', 0.85);
+    }
+    if (url.length > 190000) { showToast('Imagem grande demais. Tente outra.', 'error'); return; }
+    logoNovo = url;
+    document.getElementById('emp-logo-ver').innerHTML = `<img src="${url}" alt="Logo nova" style="max-width:100%;max-height:100%;object-fit:contain">`;
+    document.getElementById('emp-logo-tirar').hidden = false;
+    showToast('Logo escolhida. Clique em Salvar Dados.', 'info');
+  } catch (e) { console.error(e); showToast('Não foi possível ler essa imagem.', 'error'); }
+}
+function tirarLogo() {
+  logoNovo = null;
+  document.getElementById('emp-logo-ver').textContent = 'Sem logo';
+  document.getElementById('emp-logo-tirar').hidden = true;
+}
 async function salvarEmpresa() {
   const nome = document.getElementById('emp-nome').value.trim();
   if (!nome) { showToast('Nome da empresa é obrigatório','error'); return; }
@@ -2463,6 +2500,7 @@ async function salvarEmpresa() {
   };
   const pixEmp = document.getElementById('emp-pix').value.trim();
   if (pixEmp || (dadosEmpresa && dadosEmpresa.chave_pix)) obj.chave_pix = pixEmp || null;
+  if (logoNovo !== undefined) obj.logo = logoNovo;
   if (dadosEmpresa) {
     const { data, error } = await window._supabase.from('empresas').update(obj).eq('usuario_id', user.data.user.id).select().single();
     if (error) { showToast('Erro ao salvar: ' + error.message,'error'); return; }
@@ -2472,6 +2510,7 @@ async function salvarEmpresa() {
     if (error) { showToast('Erro ao salvar: ' + error.message,'error'); return; }
     dadosEmpresa = data;
   }
+  logoNovo = undefined;
   showToast('Dados salvos com sucesso!','success');
   atualizarUserCard();
 }
@@ -4091,8 +4130,8 @@ function cartaoArquivosNovos() {
     <div class="card-body" style="padding:8px">${grupos.map(({c, arqs}) => `<div class="alert-item">
       <div class="alert-dot" style="background:var(--accent2)"></div>
       <div class="alert-info"><div class="alert-title">${esc(c.nome)}</div><div class="alert-sub" style="overflow-wrap:anywhere">${arqs.slice(0, 4).map(a => esc(a.nome) + (a.obs ? ` (${esc(a.obs)})` : '')).join(', ')}${arqs.length > 4 ? ` e mais ${arqs.length - 4}` : ''}</div></div>
-      <div style="display:flex;gap:6px">
-        <button class="btn btn-secondary btn-sm" onclick="openClienteDetail('${c.id}','historico')">Abrir</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${arqs.filter(arqEhComprovante).map(a => `<button class="btn btn-primary btn-sm" onclick="arqVer('${a.id}')">🧾 Ver comprovante${arqRefDe(a) ? ' ' + esc(arqRefDe(a)) : ''}</button>`).join('')}<button class="btn btn-secondary btn-sm" onclick="openClienteDetail('${c.id}','historico')">Abrir</button>
         <button class="btn btn-success btn-sm" onclick="marcarArquivosVistos(arquivosNovos.filter(a=>a.cliente_id==='${c.id}').map(a=>a.id))">✓ Visto</button>
       </div>
     </div>`).join('')}</div>

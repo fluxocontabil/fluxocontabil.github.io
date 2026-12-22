@@ -6,9 +6,9 @@ const ARQ_TODO_TIPO = /\.(pdf|xml|zip|jpe?g|png|docx?|xlsx?|csv|txt|ofx)$/i, ARQ
 const ARQ_CATS = {
   movimento: { nome: 'Movimentos e XML', icone: '📊', pasta: '📊 Movimentos e XML', portal: false, mensal: true, ext: ARQ_TODO_TIPO, tipos: ['XML das notas', 'Movimento de vendas', 'Notas de compra', 'Extrato bancário', 'Folha de pagamento'] },
   imposto: { nome: 'Impostos', icone: '🧾', pasta: '🧾 Impostos', portal: true, mensal: true, ext: ARQ_PDF_FOTO, tipos: [] },
-  documento: { nome: 'Alvarás e certidões', icone: '📜', pasta: '📜 Alvarás e certidões', portal: false, ext: ARQ_PDF_FOTO, tipos: ['Alvará de funcionamento', 'Alvará sanitário', 'Corpo de Bombeiros', 'Licença ambiental', 'Certidão Federal', 'Certidão Estadual', 'Certidão Municipal', 'Certidão do FGTS (CRF)', 'Certidão Trabalhista (CNDT)', 'Certificado digital'] },
+  documento: { nome: 'Alvarás e certidões', icone: '📜', pasta: '📜 Alvarás e certidões', portal: true, ext: ARQ_PDF_FOTO, tipos: ['Alvará de funcionamento', 'Alvará sanitário', 'Corpo de Bombeiros', 'Licença ambiental', 'Certidão Federal', 'Certidão Estadual', 'Certidão Municipal', 'Certidão do FGTS (CRF)', 'Certidão Trabalhista (CNDT)', 'Certificado digital'] },
   honorario: { nome: 'Honorários', icone: '💰', pasta: '💰 Honorários', portal: false, mensal: true, ext: ARQ_PDF_WORD, tipos: ['Comprovante de pagamento', 'Contrato', 'Declaração'] },
-  empresa: { nome: 'Documentação da empresa', icone: '🏢', pasta: '🏢 Documentação da empresa', portal: false, ext: ARQ_PDF_WORD, tipos: ['Estatuto social', 'Ata', 'Contrato social', 'Alteração contratual', 'Cartão CNPJ', 'Certificado do MEI (CCMEI)', 'Inscrição estadual', 'Documentos dos sócios', 'Procuração'] }
+  empresa: { nome: 'Documentação da empresa', icone: '🏢', pasta: '🏢 Documentação da empresa', portal: true, ext: ARQ_PDF_WORD, tipos: ['Estatuto social', 'Ata', 'Contrato social', 'Alteração contratual', 'Cartão CNPJ', 'Certificado do MEI (CCMEI)', 'Inscrição estadual', 'Documentos dos sócios', 'Procuração'] }
 };
 const ARQ_AVISO_DIAS = 30; // certidão ou alvará que vence em até tantos dias vira alerta
 const arq = { cat: null, ano: new Date().getFullYear(), mes: new Date().getMonth(), busca: '', sit: '', tipo: '', cliente: null, anoCli: new Date().getFullYear() };
@@ -130,8 +130,8 @@ function arqValidade(l) {
 }
 // SO_LEITURA vem de cada app: true no Relatórios Contábeis, que não apaga nem corrige nada
 function arqChip(a) {
-  if (SO_LEITURA) return `<button class="arq-arquivo" onclick="arqBaixar('${a.id}')" aria-label="Baixar ${esc(a.nome)}"><span aria-hidden="true">${a.origem === 'portal' ? '📥' : '📄'}</span><span class="arq-info"><b>${esc(a.nome)}</b><span class="arq-sub">${a.origem === 'portal' ? 'Enviado pelo cliente' : 'Enviado'} em ${arqDataHora(a.criado_em)}</span></span><span aria-hidden="true">⬇</span></button>`;
-  return `<span class="arq-chip"><button onclick="arqBaixar('${a.id}')" title="Baixar ${esc(a.nome)}">${a.origem === 'portal' ? '📥' : '📄'} <span>${esc(a.nome)}</span></button><button class="arq-x" onclick="arqExcluir('${a.id}')" aria-label="Excluir ${esc(a.nome)}">✕</button></span>`;
+  if (SO_LEITURA) return `<button class="arq-arquivo" onclick="arqVer('${a.id}')" aria-label="${arqVisivel(a) ? 'Ver' : 'Baixar'} ${esc(a.nome)}"><span aria-hidden="true">${a.origem === 'portal' ? '📥' : '📄'}</span><span class="arq-info"><b>${esc(a.nome)}</b><span class="arq-sub">${a.origem === 'portal' ? 'Enviado pelo cliente' : 'Enviado'} em ${arqDataHora(a.criado_em)}</span></span><span aria-hidden="true">${arqVisivel(a) ? '👁' : '⬇'}</span></button>`;
+  return `<span class="arq-chip"><button onclick="arqVer('${a.id}')" title="${arqVisivel(a) ? 'Ver' : 'Baixar'} ${esc(a.nome)}">${a.origem === 'portal' ? '📥' : '📄'} <span>${esc(a.nome)}</span></button><button class="arq-x" onclick="arqExcluir('${a.id}')" aria-label="Excluir ${esc(a.nome)}">✕</button></span>`;
 }
 const arqChips = l => l.length ? `<div class="arq-chips">${l.map(arqChip).join('')}</div>` : '';
 const arqNomeCli = c => `<button class="arq-cli" onclick="arqAbrirCliente('${c.id}')">${esc(c.nome)}</button>`;
@@ -158,8 +158,9 @@ function arqHtmlDoc(l, comCliente = true) {
 }
 function arqHtmlHonorario(l, comCliente = true) {
   const sub = l.pago ? `Pago em ${arqPagoEm(l)}${l.pago.forma ? ' · ' + esc(l.pago.forma) : ''}` : `Vencimento ${l.due.toLocaleDateString('pt-BR')}`, extra = textoAdicionais(l.adicionais);
+  const comp = !l.pago && l.arquivos.find(arqEhComprovante);
   const recibo = `<button class="btn btn-secondary btn-sm" onclick="reciboDoMes('${l.c.id}','${l.ref}')">🧾 Recibo</button>`;
-  return arqLinhaHtml(l, comCliente, `${comCliente ? '' : 'Honorário '}${brl(l.valor)}`, `<div class="arq-sub">${sub}</div>${extra ? `<div class="arq-sub">Já inclui: ${esc(extra)}</div>` : ''}${arqChips(l.arquivos)}${SO_LEITURA ? `<div class="arq-chips">${recibo}</div>` : ''}`,
+  return arqLinhaHtml(l, comCliente, `${comCliente ? '' : 'Honorário '}${brl(l.valor)}`, `<div class="arq-sub">${sub}</div>${comp ? `<div class="arq-aviso-comp">📥 O cliente enviou o comprovante.${SO_LEITURA ? '' : ` <button class="btn btn-primary btn-sm" onclick="arqVer('${comp.id}')">Conferir</button>`}</div>` : ''}${extra ? `<div class="arq-sub">Já inclui: ${esc(extra)}</div>` : ''}${arqChips(l.arquivos)}${SO_LEITURA ? `<div class="arq-chips">${recibo}</div>` : ''}`,
     `${recibo}${l.pago ? '' : `<button class="btn btn-secondary btn-sm" onclick="abrirAdicional('${l.c.id}','${l.ref}')">＋ Valor adicional</button><button class="btn btn-success btn-sm" onclick="openPagamento('${l.c.id}','${l.ref}')">✓ Pago</button>`}`);
 }
 const arqVazio = (icone, txt) => `<div class="empty" style="padding:28px 16px"><div class="empty-icon">${icone}</div><div class="empty-text">${txt}</div></div>`;
@@ -169,6 +170,71 @@ const arqMesHtml = () => `<div class="arq-mes"><button class="btn btn-secondary 
 const arqBuscaHtml = () => `<input class="form-input" type="search" id="arq-busca" placeholder="🔎 Procurar cliente por nome ou CNPJ" aria-label="Procurar cliente" value="${esc(arq.busca)}" oninput="arq.busca=this.value;arqAtualizar()" style="margin-bottom:12px">`;
 function arqMudarMes(d) { const m = new Date(arq.ano, arq.mes + d, 1); arq.ano = m.getFullYear(); arq.mes = m.getMonth(); renderPage(currentPage); }
 function arqAtualizar() { const d = document.getElementById('arq-lista'); if (d) d.innerHTML = arqLista(); }
+// ---------- ver o arquivo na tela, sem baixar ----------
+const arqVisivel = a => /\.(pdf|png|jpe?g|gif|webp)$/i.test(a.nome || '');
+const arqAchar = id => arqTodos().find(x => x.id === id) || arquivosNovos.find(x => x.id === id);
+const arqEhComprovante = a => arqComprovante(a) || (a.categoria === 'honorario' && /comprovante/i.test(a.doc_tipo || ''));
+let arqUrlVer = '', arqPagando = false;
+function arqFecharVer() {
+  document.getElementById('modal-ver-arquivo')?.classList.remove('open');
+  if (arqUrlVer) { URL.revokeObjectURL(arqUrlVer); arqUrlVer = ''; }
+}
+async function arqVer(id) {
+  const a = arqAchar(id);
+  if (!a) return;
+  if (!arqVisivel(a)) return arqBaixar(id);
+  let ov = document.getElementById('modal-ver-arquivo');
+  if (!ov) {
+    ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'modal-ver-arquivo';
+    ov.addEventListener('click', e => { if (e.target === ov) arqFecharVer(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('open')) arqFecharVer(); });
+    document.body.append(ov);
+  }
+  arqFecharVer();
+  const c = DB.clientes.find(x => x.id === a.cliente_id), comp = arqEhComprovante(a), ref = comp ? arqRefDe(a) : '';
+  const aberto = comp && ref && c && !SO_LEITURA && !pagamentoDoMes(c.id, ref), valor = aberto ? honorarioPendente(c, ref).valor : 0;
+  ov.innerHTML = `<div class="modal arq-ver-modal" role="dialog" aria-modal="true" aria-labelledby="ver-titulo">
+    <div class="modal-header"><div class="modal-title" id="ver-titulo">${comp ? '🧾 Comprovante de pagamento' : '📄 ' + esc(a.nome)}</div><button class="modal-close" aria-label="Fechar" onclick="arqFecharVer()">✕</button></div>
+    <div class="modal-body">
+      <div class="arq-sub" style="margin-bottom:10px">${c ? `<b>${esc(c.nome)}</b> · ` : ''}${comp && ref ? `Honorário de ${esc(ref)} · ` : ''}${a.origem === 'portal' ? 'Enviado pelo cliente' : 'Guardado'} em ${arqDataHora(a.criado_em)}</div>
+      ${comp && c && ref ? (aberto ? `<div class="arq-pagar"><span>Confira se o valor bate com o honorário de <b>${esc(ref)}</b>: <b>${brl(valor)}</b>${textoAdicionais(adicionaisDe(honorarioPendente(c, ref))) ? ` (inclui ${esc(textoAdicionais(adicionaisDe(honorarioPendente(c, ref))))})` : ''}.</span></div>`
+        : `<div class="arq-pagar arq-ok">✓ O honorário de ${esc(ref)} já está pago.</div>`) : ''}
+      <div class="arq-ver" id="ver-arquivo-corpo"><div class="arq-sub">Abrindo...</div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="arqBaixar('${a.id}')">⬇ Baixar</button>
+      ${aberto ? `<button class="btn btn-secondary" onclick="arqFecharVer();openPagamento('${c.id}','${ref}')">Outra data ou forma</button><button class="btn btn-success" id="ver-pago" onclick="arqConfirmarPago('${c.id}','${ref}','${a.id}')">✓ Pago</button>`
+        : `<button class="btn btn-primary" onclick="arqFecharVer()">Fechar</button>`}
+    </div></div>`;
+  ov.classList.add('open');
+  ov.querySelector('.modal-close').focus();
+  const { data, error } = await window._supabase.storage.from('documentos').download(a.storage_path);
+  const corpo = document.getElementById('ver-arquivo-corpo');
+  if (!corpo || !ov.classList.contains('open')) return;
+  if (error || !data) { corpo.innerHTML = '<div class="arq-sub">Não foi possível abrir o arquivo. Confira a internet e tente de novo.</div>'; return; }
+  const pdf = /\.pdf$/i.test(a.nome);
+  arqUrlVer = URL.createObjectURL(pdf ? new Blob([data], { type: 'application/pdf' }) : data);
+  corpo.innerHTML = pdf ? `<iframe src="${arqUrlVer}" title="${esc(a.nome)}"></iframe><a class="btn btn-secondary btn-sm" href="${arqUrlVer}" target="_blank" rel="noopener" style="margin-top:8px">↗ Abrir em tela cheia</a>`
+    : `<img src="${arqUrlVer}" alt="${esc(a.nome)}">`;
+  if (a.portal_novo && !SO_LEITURA && !aberto) marcarArquivosVistos([a.id]);
+}
+// Um clique: registra o pagamento do mês (PIX, hoje) e o portal do cliente já mostra pago
+async function arqConfirmarPago(clienteId, ref, arquivoId) {
+  if (arqPagando) return;
+  arqPagando = true;
+  const b = document.getElementById('ver-pago');
+  if (b) { b.disabled = true; b.textContent = 'Salvando...'; }
+  try {
+    openPagamento(clienteId, ref);
+    document.getElementById('fp-forma').value = 'PIX';
+    await salvarPagamento();
+  } finally { arqPagando = false; }
+  if (!pagamentoDoMes(clienteId, ref)) { if (b) { b.disabled = false; b.textContent = '✓ Pago'; } return; }
+  arqFecharVer();
+  const a = arqAchar(arquivoId);
+  if (a && a.portal_novo) marcarArquivosVistos([arquivoId]);
+  showToast(`Pago! O cliente já vê ${ref} como pago no portal.`, 'success');
+}
 async function arqBaixar(id) { const a = arqTodos().find(x => x.id === id); if (a) await downloadArquivo(a.storage_path, a.nome); }
 function arqListaClientes() {
   const l = arqOrdenados(), h = new Date();

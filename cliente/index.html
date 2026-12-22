@@ -48,6 +48,7 @@ main{max-width:980px;margin:-46px auto 0;padding:0 16px;position:relative;}
 .selo{font-size:12px;font-weight:700;border-radius:99px;padding:5px 11px;white-space:nowrap;}
 .selo.ok{background:var(--verde-f);color:var(--verde);}
 .selo.pend{background:var(--laranja-f);color:var(--laranja);}
+.selo.conf{background:var(--suave);color:var(--azul2);}
 .selo.venc{background:var(--vermelho-f);color:var(--vermelho);}
 .vazio{font-size:14px;color:var(--texto2);padding:6px 0;}
 .menu{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--linha);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:10;}
@@ -61,7 +62,67 @@ main{max-width:980px;margin:-46px auto 0;padding:0 16px;position:relative;}
 .aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:#14213d;color:#fff;border-radius:14px;padding:12px 18px;font-size:14px;font-weight:600;z-index:60;max-width:calc(100vw - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3);}
 .tela{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;background:linear-gradient(135deg,#0f3aa3,#3d7bff);color:#fff;margin-bottom:-90px;}
 .tela div{max-width:340px;} .tela h1{font-size:21px;margin:12px 0 8px;} .tela p{font-size:15px;line-height:1.6;opacity:.9;margin-bottom:18px;}
-.recibo{position:fixed;inset:0;background:#dfe5f2;z-index:50;display:flex;flex-direction:column;}
+.pix small{display:block;}
+.qr{background:#fff;border-radius:14px;padding:8px;width:188px;height:188px;margin:12px auto 6px;}
+.qr svg{width:100%;height:100%;display:block;}
+.pix .dica{text-align:center;font-size:12.5px;margin-bottom:10px;}
+.pix-abas{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin:10px 0;}
+.pix-abas button{flex:1;border:0;background:none;border-radius:9px;padding:9px 6px;min-height:42px;font-weight:700;font-size:13.5px;color:var(--texto2);}
+.pix-abas button[aria-selected=true]{background:var(--verde);color:#fff;}
+.pix details{margin-top:10px;font-size:13px;}
+.pix summary{cursor:pointer;color:var(--texto2);font-weight:600;padding:6px 0;}
+.pix .chave{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;}
+.pix .chave strong{flex:1;font-size:14px;margin:0;min-width:140px;}
+.linha.toque{cursor:pointer;border-radius:12px;}
+.linha.toque:hover .meio b{color:var(--azul2);}
+.folha{position:fixed;inset:0;background:rgba(8,16,40,.55);z-index:45;display:flex;align-items:flex-end;justify-content:center;}
+.folha-caixa{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));}
+.folha-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.folha-topo h2{font-size:19px;font-weight:800;}
+.fechar{border:0;background:var(--suave);border-radius:12px;width:44px;height:44px;font-size:18px;flex-shrink:0;}
+.det{background:var(--suave);border-radius:14px;padding:4px 14px;margin-top:12px;}
+.det div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--linha);font-size:14px;}
+.det div:first-child{border-top:0;}
+.det span{color:var(--texto2);}
+.det b{text-align:right;overflow-wrap:anywhere;}
+.det .total{font-weight:800;font-size:15px;}
+.det .total span{color:var(--texto);}
+@media (min-width:820px){.folha{align-items:center;}.folha-caixa{border-radius:22px;}}
+.marca{display:flex;align-items:center;gap:12px;}
+.logo{width:50px;height:50px;border-radius:15px;background:#fff;object-fit:contain;padding:4px;flex-shrink:0;box-shadow:0 6px 18px rgba(0,0,0,.18);}
+.logo.letras{display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:18px;border:1px solid rgba(255,255,255,.35);padding:0;}
+.rotulo{font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;opacity:.8;}
+.topo .escritorio{font-size:16px;font-weight:700;opacity:1;margin-top:1px;}
+.cliente{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.2);}
+.sub-topo{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;opacity:.75;font-weight:700;}
+.topo .cliente h1{margin-top:2px;}
+.boas{text-align:center;padding:28px 20px;}
+.card h2.bem{font-size:27px;font-weight:800;line-height:1.25;letter-spacing:-.3px;margin-bottom:12px;}
+.bem .palavra{display:inline-block;white-space:nowrap;}
+.bem .letra{display:inline-block;background:linear-gradient(100deg,var(--azul2) 0%,#8b5cf6 35%,var(--azul2) 60%,#22c3ee 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 7s ease-in-out infinite;}
+.boas.animar .letra{opacity:0;animation:letra .8s cubic-bezier(.2,.75,.2,1) forwards,brilho 7s ease-in-out infinite;}
+@keyframes letra{from{opacity:0;transform:translateY(16px) scale(.92);filter:blur(7px);}to{opacity:1;transform:none;filter:none;}}
+@keyframes brilho{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.surgir{animation:surgir .9s 1.35s cubic-bezier(.2,.7,.2,1) both;}
+@keyframes surgir{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.bem .letra,.surgir,.boas.animar .letra{animation:none!important;opacity:1!important;}}
+.atalhos{display:grid;gap:10px;margin-top:14px;}
+.atalho{display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border:1px solid var(--linha);border-radius:18px;padding:14px 16px;min-height:76px;box-shadow:0 6px 24px rgba(20,40,100,.08);transition:transform .15s,border-color .15s;}
+.atalho:hover{transform:translateY(-2px);border-color:var(--azul2);}
+.atalho .ic{font-size:24px;width:50px;height:50px;border-radius:15px;background:var(--suave);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.atalho .tx{flex:1;display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--texto2);}
+.atalho .tx b{font-size:16px;color:var(--texto);}
+.atalho .alerta{color:var(--vermelho);font-weight:700;}
+.atalho .seta{font-size:26px;color:var(--texto2);}
+.acoes{display:flex;gap:6px;margin-left:auto;}
+.mes-titulo{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--texto2);margin:16px 0 2px;}
+.recibo header a.btn{text-decoration:none;display:inline-flex;align-items:center;}
+.visor{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;}
+.recibo .visor iframe{width:100%;height:calc(100vh - 150px);transform:none;background:#fff;border-radius:8px;}
+.recibo .visor img{max-width:100%;border-radius:8px;background:#fff;}
+.visor a.btn{text-decoration:none;}
+@media (min-width:820px){.atalhos{grid-template-columns:repeat(3,1fr);}.card h2.bem{font-size:34px;}.boas{padding:38px 24px;}}
+.recibo{position:fixed;inset:0;background:#dfe5f2;z-index:55;display:flex;flex-direction:column;}
 .recibo header{display:flex;gap:8px;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);}
 .recibo .rolar{flex:1;overflow:auto;}
 .recibo iframe{border:0;width:820px;height:1180px;transform-origin:0 0;display:block;}
@@ -79,6 +140,7 @@ main{max-width:980px;margin:-46px auto 0;padding:0 16px;position:relative;}
 <body>
 <div id="app"><div class="tela"><div><p>Abrindo seu portal...</p></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="../comum.js?v=2"></script>
 <script>
 const banco = window.supabase.createClient('https://udawfwynbenufpjmcqvp.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkYXdmd3luYmVudWZwam1jcXZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNzk4MDYsImV4cCI6MjA5MTk1NTgwNn0.6zQXCHzSVo1mQJiD9yBk-RL7GKWCdHaSrRd_Pb1JdNk', { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'portal-cliente' } });
@@ -142,7 +204,11 @@ function listarPendentes() {
     mesesSemPagamento(c, ref => pagos.has(k(ref)) || lancados.has(k(ref))).forEach(m =>
       lista.push({ id: 'P' + k(m.ref).replace('-', ''), ref: m.ref, valor: c.honorario, saidas: [], forma: 'Em Aberto', data: hojeYmd() }));
   }
-  return lista.map(p => ({ ...p, atrasado: vencida(p.ref) })).sort((a, b) => k(a.ref).localeCompare(k(b.ref)));
+  return lista.map(p => ({ ...p, atrasado: vencida(p.ref), conferindo: comprovanteDe(p.ref) })).sort((a, b) => k(a.ref).localeCompare(k(b.ref)));
+}
+// O cliente já mandou o comprovante deste mês pelo portal
+function comprovanteDe(ref) {
+  return (D.enviados || []).some(d => /^comprovante do honor/i.test(d.obs || '') && chaveRef((d.obs.match(/de ([A-Za-zÀ-ú]+\/\d{4})/) || [])[1]) === chaveRef(ref));
 }
 function vencida(ref) {
   const m = chaveRef(ref).match(/^(\d{4})-(\d{2})$/);
@@ -152,74 +218,195 @@ const dia = d => d ? new Date(String(d).length === 10 ? d + 'T12:00' : d).toLoca
 const tamanho = b => !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
 const chavePix = () => (D.cliente.chave_pix || D.escritorio?.chave_pix || '').trim();
 
-function blocoPix() {
-  const k = chavePix();
-  return k ? `<div class="pix"><small>PIX · ${esc(tipoChavePix(k))}</small><strong>${esc(k)}</strong><button class="btn" style="width:100%;margin-top:6px" onclick="copiarPix()">📋 Copiar chave PIX</button></div>`
-    : '<p class="sub" style="margin-top:10px">Fale com o escritório para saber como pagar.</p>';
+// ---------- PIX com QR Code (padrão do Banco Central: "copia e cola") ----------
+const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 .,-]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+function cpfValido(d) {
+  if (!/^\d{11}$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  for (const n of [9, 10]) { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); if ((s * 10 % 11) % 10 !== +d[n]) return false; }
+  return true;
 }
-function seloPend(p) { return p.atrasado ? '<span class="selo venc">Vencido</span>' : '<span class="selo pend">Pendente</span>'; }
+// A chave vai no QR Code do jeito que o banco espera: só números, telefone com +55, e-mail minúsculo
+function chaveParaQr(k) {
+  k = String(k || '').trim();
+  const dig = k.replace(/\D/g, ''), tipo = tipoChavePix(k);
+  if (tipo === 'E-mail' || tipo === 'Chave aleatória') return k.toLowerCase();
+  if (tipo === 'CNPJ') return dig;
+  if (tipo === 'Telefone') return '+' + (dig.length >= 12 && dig.startsWith('55') ? dig : '55' + dig);
+  if (tipo === 'CPF ou telefone') return cpfValido(dig) ? dig : '+55' + dig;
+  return '';
+}
+const cidadeDe = end => (String(end || '').match(/([^,\-–\/]+?)\s*[-–\/]\s*[A-Za-z]{2}\s*$/) || [])[1] || '';
+function crc16(s) {
+  let c = 0xFFFF;
+  for (const b of new TextEncoder().encode(s)) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4, '0');
+}
+const campoPix = (id, v) => id + String(v.length).padStart(2, '0') + v;
+function pixCopiaECola(valor, ref) {
+  const k = chaveParaQr(chavePix());
+  if (!k) return '';
+  const e = D.escritorio || {};
+  const nome = semAcento(e.nome).slice(0, 25) || 'ESCRITORIO CONTABIL', cidade = semAcento(cidadeDe(e.endereco)).slice(0, 15) || 'BRASIL';
+  const txid = ref ? 'HON' + chaveRef(ref).replace(/\D/g, '') : '***';
+  const s = campoPix('00', '01') + campoPix('26', campoPix('00', 'br.gov.bcb.pix') + campoPix('01', k)) + campoPix('52', '0000') + campoPix('53', '986')
+    + (valor > 0 ? campoPix('54', valor.toFixed(2)) : '') + campoPix('58', 'BR') + campoPix('59', nome) + campoPix('60', cidade) + campoPix('62', campoPix('05', txid)) + '6304';
+  return s + crc16(s);
+}
+function desenharQr(cod) {
+  try { const q = qrcode(0, 'M'); q.addData(cod); q.make(); return `<div class="qr" role="img" aria-label="QR Code do PIX">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}</div>`; }
+  catch (e) { return ''; }
+}
+let codigoPix = '';
+function blocoPix(valor, ref) {
+  const k = chavePix();
+  if (!k) return '<p class="sub" style="margin-top:10px">Fale com o escritório para saber como pagar.</p>';
+  const cod = pixCopiaECola(valor, ref), chave = `<div class="chave"><strong>${esc(k)}</strong><button class="btn" onclick="copiarPix()">Copiar chave</button></div>`;
+  if (!cod) return `<div class="pix"><small>Pagar com PIX · ${esc(tipoChavePix(k))}</small>${chave}<p class="sub" style="margin-top:8px">No app do banco, escolha <b>Pix → Pagar com chave</b>${valor > 0 ? ` e digite ${brl(valor)}` : ''}.</p></div>`;
+  codigoPix = cod;
+  const n = ++pixN, aba = (id, txt, sel) => `<button role="tab" id="pt${n}${id}" aria-selected="${sel}" aria-controls="pp${n}${id}" onclick="pixAba(${n},'${id}')">${txt}</button>`;
+  return `<div class="pix"><small>Pagar com PIX${valor > 0 ? ' · ' + brl(valor) : ''}</small>
+    <div class="pix-abas" role="tablist" aria-label="Como pagar">${aba('q', '📷 QR Code', pixModo === 'q')}${aba('c', '🔑 Chave PIX', pixModo === 'c')}</div>
+    <div id="pp${n}q" role="tabpanel" aria-labelledby="pt${n}q" ${pixModo === 'q' ? '' : 'hidden'}>
+      <button class="btn forte" style="width:100%" onclick="copiarCodigo()">📋 Copiar código PIX</button>
+      <p class="sub dica" style="margin-top:8px">No app do banco, escolha <b>Pix → Pix Copia e Cola</b> e cole.${valor > 0 ? ' O valor já vem preenchido.' : ''}</p>
+      ${desenharQr(cod)}<p class="sub dica">Em outro aparelho? Leia o QR Code em <b>Pix → Ler QR Code</b>.</p></div>
+    <div id="pp${n}c" role="tabpanel" aria-labelledby="pt${n}c" ${pixModo === 'c' ? '' : 'hidden'}>${chave}
+      <p class="sub" style="margin-top:8px">${esc(tipoChavePix(k))} · no app do banco, escolha <b>Pix → Pagar com chave</b>, cole a chave${valor > 0 ? ` e digite <b>${brl(valor)}</b>` : ''}.</p></div></div>`;
+}
+let pixN = 0, pixModo = 'q';
+function pixAba(n, id) {
+  pixModo = id;
+  for (const x of ['q', 'c']) { document.getElementById(`pp${n}${x}`).hidden = x !== id; document.getElementById(`pt${n}${x}`).setAttribute('aria-selected', x === id); }
+}
+async function copiarCodigo() {
+  try { await navigator.clipboard.writeText(codigoPix); avisar('Código PIX copiado. Cole no app do seu banco em "Pix Copia e Cola".'); }
+  catch (e) { avisar('Não deu para copiar. Use a chave PIX ou o QR Code.'); }
+}
+function seloPend(p) { return p.conferindo ? '<span class="selo conf">Em conferência</span>' : p.atrasado ? '<span class="selo venc">Vencido</span>' : '<span class="selo pend">Pendente</span>'; }
 function linhaPendente(p, i) {
-  return `<div class="linha"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · vence ${vencimentoDaRef(D.cliente, p.ref)}${textoAdicionais(adicionaisDe(p)) ? ` · inclui ${esc(textoAdicionais(adicionaisDe(p)))}` : ""}</span></div>${seloPend(p)}
-    <button class="btn" onclick="verRecibo('pendentes',${i})">🧾 Ver</button><button class="btn" onclick="comprovante(${i})">📎 Já paguei</button></div>`;
+  return `<div class="linha toque" onclick="verPagamento('pendentes',${i})"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · vence ${vencimentoDaRef(D.cliente, p.ref)}${textoAdicionais(adicionaisDe(p)) ? ` · inclui ${esc(textoAdicionais(adicionaisDe(p)))}` : ""}</span></div>${seloPend(p)}
+    <button class="btn forte" onclick="verPagamento('pendentes',${i})">Pagar</button></div>`;
+}
+// Documentos liberados pelo escritório, separados pelo tipo
+const docCat = d => d.categoria || (/imposto/i.test(d.pasta || '') ? 'imposto' : /alvar|certid/i.test(d.pasta || '') ? 'documento' : /documenta/i.test(d.pasta || '') ? 'empresa' : '');
+const docsDe = cat => D.documentos.map((d, i) => ({ ...d, i })).filter(d => docCat(d) === cat);
+const ehAssociacao = () => /associa|igreja|sindicato|funda|ong/i.test(D.cliente.tipo || '');
+const diasPara = ymd => Math.round((new Date(String(ymd).slice(0, 10) + 'T12:00') - new Date(hojeYmd() + 'T12:00')) / 864e5);
+const podeVer = d => /\.(pdf|png|jpe?g|webp|gif)$/i.test(d.nome || '');
+function botoesDoc(d) {
+  return `<span class="acoes">${podeVer(d) ? `<button class="btn" onclick="verDoc(${d.i},this)">👁 Ver</button>` : ''}<button class="btn" onclick="baixar(${d.i},this)" aria-label="Baixar ${esc(d.nome)}">⬇</button></span>`;
+}
+function linhaDoc(d) {
+  return `<div class="linha"><div class="meio"><b>${esc(d.doc_tipo || d.nome)}</b><span class="sub">${d.doc_tipo ? esc(d.nome) + ' · ' : ''}${dia(d.criado_em)}${d.tamanho ? ' · ' + tamanho(d.tamanho) : ''}</span></div>${botoesDoc(d)}</div>`;
+}
+function linhaValidade(d) {
+  const n = d.validade ? diasPara(d.validade) : null;
+  const selo = n === null ? '<span class="selo ok">Não vence</span>' : n < 0 ? '<span class="selo venc">Vencido</span>' : n <= 30 ? '<span class="selo pend">Vence logo</span>' : '<span class="selo ok">Em dia</span>';
+  const txt = n === null ? 'Sem data de validade' : n < 0 ? `Venceu em ${dia(d.validade)}` : `Vale até ${dia(d.validade)}${n <= 30 ? ` (faltam ${n} dia${n === 1 ? '' : 's'})` : ''}`;
+  return `<div class="linha"><div class="meio"><b>${esc(d.doc_tipo || d.nome)}</b><span class="sub">${txt}</span></div>${selo}${botoesDoc(d)}</div>`;
 }
 function nomeEntrega(e) {
   const id = String(e.tipo || '').replace(/^(imp|parc)-/, '');
   const i = D.impostos.find(x => String(x.id) === id);
   return i ? i.nome_imposto : 'Impostos do mês';
 }
+// Guia em PDF que o escritório guardou junto com o envio do imposto
+const guiasDe = e => docsDe('imposto').filter(d => chaveRef(d.ref || '') === chaveRef(e.ref) && (!d.entrega_tipo || d.entrega_tipo === e.tipo));
 function linhaEntrega(e) {
-  return `<div class="linha"><div class="meio"><b>${esc(nomeEntrega(e))} · ${esc(e.ref)}</b><span class="sub">${+e.valor ? brl(e.valor) + ' · ' : ''}enviado em ${dia(e.entregue_em)}</span></div><span class="selo ok">✓ Enviado</span></div>`;
+  const guias = guiasDe(e);
+  return `<div class="linha"><div class="meio"><b>${esc(nomeEntrega(e))}</b><span class="sub">${+e.valor ? brl(e.valor) + ' · ' : ''}enviado em ${dia(e.entregue_em)}</span></div><span class="selo ok">✓ Enviado</span>${guias.map(botoesDoc).join('')}</div>`;
 }
-function linhaDoc(d, i) {
-  return `<div class="linha"><div class="meio"><b>${esc(d.nome)}</b><span class="sub">${esc(d.pasta)} · ${dia(d.criado_em)}${d.tamanho ? ' · ' + tamanho(d.tamanho) : ''}</span></div><button class="btn" onclick="baixar(${i},this)">⬇ Baixar</button></div>`;
+function letrasAnimadas(txt) {
+  let n = 0;
+  return txt.split(' ').map(p => `<span class="palavra">${[...p].map(l => `<span class="letra" style="animation-delay:${(n++ * 0.045).toFixed(3)}s">${esc(l)}</span>`).join('')}</span>`).join(' ');
 }
+let animou = false;
 
 const ABAS = {
   inicio() {
-    const total = D.pendentes.reduce((s, p) => s + p.valor, 0), venc = D.pendentes.filter(p => p.atrasado).length;
-    const mes = refMes(new Date().getFullYear(), new Date().getMonth());
+    const c = D.cliente, e = D.escritorio || {}, mes = refMes(new Date().getFullYear(), new Date().getMonth());
     const faltaXml = D.xml_cobrado && !D.xml_envios.some(x => chaveRef(x.ref) === chaveRef(mes));
-    return `<div class="grade duas">
-      <section class="card">${total ? `<h2>Honorários a pagar</h2><div class="valor">${brl(total)}</div>
-        <p class="sub">${D.pendentes.map(p => esc(p.ref)).join(', ')}${venc ? ` · <b style="color:var(--vermelho)">${venc} vencido${venc > 1 ? 's' : ''}</b>` : ''}</p>${blocoPix()}
-        <div class="botoes"><button class="btn forte" onclick="ir('pagar')">Ver honorários</button></div>`
-        : '<h2>Honorários</h2><div class="valor" style="color:var(--verde);font-size:25px">✓ Tudo em dia</div><p class="sub">Você não tem honorário pendente.</p>'}</section>
-      <div class="grade">
-        ${faltaXml ? `<section class="card"><h2>📤 Envie o XML das suas notas</h2><p class="sub">O escritório ainda não recebeu os arquivos em ${mes}.</p><div class="botoes"><button class="btn forte" onclick="ir('docs')">Enviar agora</button></div></section>` : ''}
-        <section class="card"><h2>Últimos documentos</h2>${D.documentos.slice(0, 3).map(linhaDoc).join('') || '<p class="vazio">Nenhum documento liberado ainda.</p>'}</section>
+    const venc = D.pendentes.filter(p => p.atrasado).length, abertos = D.pendentes.length;
+    const impMes = D.entregas.filter(x => chaveRef(x.ref) === chaveRef(mes)).length;
+    const docs = D.documentos.filter(d => docCat(d) !== 'imposto').length, vencidos = docsDe('documento').filter(d => d.validade && diasPara(d.validade) < 0).length;
+    const nome = (c.responsavel || '').trim().split(/\s+/)[0];
+    const atalho = (id, ic, titulo, txt, alerta) => `<button class="atalho" onclick="ir('${id}')"><span class="ic" aria-hidden="true">${ic}</span><span class="tx"><b>${titulo}</b><span class="${alerta ? 'alerta' : ''}">${txt}</span></span><span aria-hidden="true" class="seta">›</span></button>`;
+    const primeira = !animou; animou = true;
+    return `<section class="card boas ${primeira ? 'animar' : ''}">
+        <h2 class="bem" aria-label="Bem-vindo ao Portal do Cliente">${letrasAnimadas('Bem-vindo ao Portal do Cliente')}</h2>
+        <p class="sub ${primeira ? 'surgir' : ''}">${nome ? `Olá, ${esc(nome)}! ` : ''}Aqui você acompanha tudo da <b>${esc(c.nome)}</b>${e.nome ? ` com a <b>${esc(e.nome)}</b>` : ''}: honorários, impostos e documentos, em um lugar só.</p>
+      </section>
+      <div class="atalhos ${primeira ? 'surgir' : ''}">
+        ${atalho('pagar', '💰', 'Honorários', abertos ? `${abertos > 1 ? abertos + ' meses' : '1 mês'} para pagar${venc ? ` · ${venc} vencido${venc > 1 ? 's' : ''}` : ''}` : '✓ Tudo em dia', venc)}
+        ${atalho('impostos', '🧾', 'Impostos', impMes ? `${impMes} enviado${impMes > 1 ? 's' : ''} em ${mes}` : `Nada enviado em ${mes} ainda`)}
+        ${atalho('docs', '📁', 'Documentos', `${docs} documento${docs === 1 ? '' : 's'}${vencidos ? ` · ${vencidos} vencido${vencidos > 1 ? 's' : ''}` : ''}`, vencidos)}
+      </div>
+      <div class="grade duas" style="margin-top:14px">
+        ${faltaXml ? `<section class="card"><h2>📤 Envie o XML das suas notas</h2><p class="sub">O escritório ainda não recebeu os arquivos de ${mes}.</p><div class="botoes"><button class="btn forte" onclick="ir('docs')">Enviar agora</button></div></section>` : ''}
         <section class="card" id="card-instalar" ${instalado() ? 'hidden' : ''}><h2>📱 Deixe na tela do celular</h2><p class="sub" id="txt-instalar">${ehIphone() ? 'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".' : 'Abra como um aplicativo, sem procurar o link toda vez.'}</p>
           ${ehIphone() ? '' : '<div class="botoes"><button class="btn" onclick="instalarApp()">Instalar</button></div>'}</section>
-      </div></div>`;
+      </div>`;
   },
   pagar() {
-    return `<div class="grade duas"><section class="card"><h2>A pagar</h2>${D.pendentes.map(linhaPendente).join('') || '<p class="vazio">✓ Nenhum honorário pendente.</p>'}${D.pendentes.length ? blocoPix() + '<p class="sub" style="margin-top:10px">Depois de pagar, envie o comprovante. O escritório confere e o recibo passa para pago.</p>' : ''}</section>
-      <section class="card"><h2>Pagos</h2>${D.pagos.map((p, i) => `<div class="linha"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · pago em ${dia(p.data)}</span></div><span class="selo ok">✓ Pago</span><button class="btn" onclick="verRecibo('pagos',${i})">🧾 Recibo</button></div>`).join('') || '<p class="vazio">Nenhum pagamento registrado ainda.</p>'}</section></div>`;
+    return `<div class="grade duas"><section class="card"><h2>A pagar</h2>${D.pendentes.map(linhaPendente).join('') || '<p class="vazio">✓ Nenhum honorário pendente.</p>'}${D.pendentes.length > 1 ? '<h2 style="margin-top:18px">Pagar tudo de uma vez</h2>' + blocoPix(D.pendentes.reduce((s, p) => s + p.valor, 0)) : ''}${D.pendentes.length ? '<p class="sub" style="margin-top:12px">Toque no mês para ver o que está incluído. Depois de pagar, envie o comprovante: o escritório confere e o recibo passa para pago.</p>' : ''}</section>
+      <section class="card"><h2>Pagos</h2>${D.pagos.map((p, i) => `<div class="linha toque" onclick="verPagamento('pagos',${i})"><div class="meio"><b>${esc(p.ref)}</b><span class="sub">${brl(p.valor)} · pago em ${dia(p.data)}${p.forma ? ' · ' + esc(p.forma) : ''}</span></div><span class="selo ok">✓ Pago</span><button class="btn">Ver</button></div>`).join('') || '<p class="vazio">Nenhum pagamento registrado ainda.</p>'}</section></div>`;
   },
   impostos() {
     const mes = refMes(new Date().getFullYear(), new Date().getMonth()), daqui = D.entregas.filter(e => chaveRef(e.ref) === chaveRef(mes));
     const geral = daqui.some(e => !/^(imp|parc)-/.test(e.tipo));
     const faltam = geral ? [] : D.impostos.filter(i => !daqui.some(e => String(e.tipo).replace(/^(imp|parc)-/, '') === String(i.id)));
-    return `<div class="grade duas"><section class="card"><h2>${mes}</h2>${daqui.map(linhaEntrega).join('')}${faltam.map(i => `<div class="linha"><div class="meio"><b>${esc(i.nome_imposto)}</b><span class="sub">O escritório ainda não marcou como enviado</span></div><span class="selo pend">Aguardando</span></div>`).join('')}${daqui.length + faltam.length ? '' : '<p class="vazio">Nenhum imposto neste mês.</p>'}</section>
-      <section class="card"><h2>Meses anteriores</h2>${D.entregas.filter(e => !daqui.includes(e)).map(linhaEntrega).join('') || '<p class="vazio">Ainda não há histórico.</p>'}</section></div>`;
+    const antes = D.entregas.filter(e => !daqui.includes(e)), meses = [...new Set(antes.map(e => chaveRef(e.ref)))].sort().reverse();
+    const usadas = new Set(D.entregas.flatMap(e => guiasDe(e).map(d => d.i))), soltas = docsDe('imposto').filter(d => !usadas.has(d.i));
+    return `<div class="grade duas"><section class="card"><h2>🧾 ${mes}</h2>${daqui.map(linhaEntrega).join('')}${faltam.map(i => `<div class="linha"><div class="meio"><b>${esc(i.nome_imposto)}</b><span class="sub">O escritório ainda não enviou</span></div><span class="selo pend">Aguardando</span></div>`).join('')}${daqui.length + faltam.length ? '' : '<p class="vazio">Nenhum imposto neste mês.</p>'}</section>
+      <section class="card"><h2>Meses anteriores</h2>${meses.map(k => { const l = antes.filter(e => chaveRef(e.ref) === k); return `<div class="mes-titulo">${esc(l[0].ref)}</div>${l.map(linhaEntrega).join('')}`; }).join('') || '<p class="vazio">Ainda não há histórico.</p>'}
+        ${soltas.length ? `<div class="mes-titulo">Outras guias</div>${soltas.map(linhaDoc).join('')}` : ''}</section></div>`;
   },
   docs() {
-    return `<div class="grade duas"><section class="card"><h2>📤 Enviar para o escritório</h2>
+    const alv = docsDe('documento'), emp = docsDe('empresa'), outros = D.documentos.map((d, i) => ({ ...d, i })).filter(d => !docCat(d));
+    return `<div class="grade duas"><div class="grade">
+        <section class="card"><h2>📜 Alvarás e certidões</h2>${alv.map(linhaValidade).join('') || '<p class="vazio">Nenhum alvará ou certidão ainda.</p>'}</section>
+        <section class="card"><h2>🏢 ${ehAssociacao() ? 'Estatuto, atas e documentos' : 'Documentos da empresa'}</h2><p class="sub" style="margin:-6px 0 6px">${ehAssociacao() ? 'Estatuto social, atas e outros documentos da entidade.' : 'Contrato social, estatuto, atas, cartão CNPJ e outros.'}</p>${emp.map(linhaDoc).join('') || '<p class="vazio">Nenhum documento ainda.</p>'}</section>
+        ${outros.length ? `<section class="card"><h2>📁 Outros documentos</h2>${outros.map(linhaDoc).join('')}</section>` : ''}
+      </div>
+      <section class="card"><h2>📤 Enviar para o escritório</h2>
         <label class="solta">Toque para escolher os arquivos<br><span class="sub">PDF, XML, ZIP, fotos ou planilhas, até 10 MB cada</span><input type="file" id="arquivos" multiple accept="${TIPOS.map(t => '.' + t).join(',')}" onchange="enviar(this)"></label>
         <input class="campo" id="obs" maxlength="300" placeholder="Recado (opcional)" aria-label="Recado para o escritório" value="${esc(observacao)}" oninput="observacao=this.value">
-        <h2 style="margin-top:20px">Já enviados</h2>${D.enviados.map(d => `<div class="linha"><div class="meio"><b>${esc(d.nome)}</b><span class="sub">${dia(d.criado_em)}${d.obs ? ' · ' + esc(d.obs) : ''}</span></div><span class="selo ok">✓ Recebido</span></div>`).join('') || '<p class="vazio">Nada enviado ainda.</p>'}</section>
-      <section class="card"><h2>Documentos do escritório</h2>${D.documentos.map(linhaDoc).join('') || '<p class="vazio">Nenhum documento liberado ainda.</p>'}</section></div>`;
+        <h2 style="margin-top:20px">Já enviados</h2>${D.enviados.map(d => `<div class="linha"><div class="meio"><b>${esc(d.nome)}</b><span class="sub">${dia(d.criado_em)}${d.obs ? ' · ' + esc(d.obs) : ''}</span></div><span class="selo ok">✓ Recebido</span></div>`).join('') || '<p class="vazio">Nada enviado ainda.</p>'}</section></div>`;
   }
 };
 const MENU = [['inicio', '🏠', 'Início'], ['pagar', '💰', 'Honorários'], ['impostos', '🧾', 'Impostos'], ['docs', '📁', 'Documentos']];
+const iniciais = n => String(n || 'C').trim().split(/\s+/).filter(p => p.length > 2 || /^[A-Z]/.test(p)).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'C';
+const logoOk = l => typeof l === 'string' && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(l);
 
 function mostrar() {
   const c = D.cliente, e = D.escritorio || {};
-  app.innerHTML = `<header class="topo"><div class="dentro"><div class="escritorio">${esc(e.nome || 'Seu escritório contábil')}</div><h1>${esc(c.nome)}</h1><p>${esc(c.doc)}</p></div>
+  const logo = logoOk(e.logo) ? `<img class="logo" src="${e.logo}" alt="">` : `<span class="logo letras" aria-hidden="true">${esc(iniciais(e.nome))}</span>`;
+  app.innerHTML = `<header class="topo"><div class="dentro">
+      <div class="marca">${logo}<div><div class="rotulo">Portal do Cliente</div><div class="escritorio">${esc(e.nome || 'Seu escritório contábil')}</div></div></div>
+      <div class="cliente"><span class="sub-topo">Empresa</span><h1>${esc(c.nome)}</h1>${c.doc ? `<p>CNPJ/CPF ${esc(c.doc)}</p>` : ''}</div></div>
     <svg viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30C200 0 380 58 600 30S1000 4 1200 30V60H0Z"/><path d="M0 42C220 62 400 20 640 40S1020 58 1200 36V60H0Z"/></svg></header>
     <main><nav class="menu" aria-label="Partes do portal">${MENU.map(([id, ic, nome]) => `<button onclick="ir('${id}')" ${aba === id ? 'aria-current="page"' : ''}><span>${ic}</span>${nome}</button>`).join('')}</nav><div id="conteudo">${ABAS[aba]()}</div>
     ${e.telefone || e.email ? `<p class="sub" style="text-align:center;padding:20px 0">${[e.telefone, e.email].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</main>`;
 }
 function ir(qual) { aba = qual; mostrar(); scrollTo(0, 0); }
+
+// Abre o PDF ou a foto na tela, sem baixar
+async function verDoc(i, botao) {
+  const d = D.documentos[i];
+  botao.disabled = true;
+  try {
+    const { data, error } = await banco.storage.from('documentos').download(d.storage_path);
+    if (error) throw error;
+    const pdf = /\.pdf$/i.test(d.nome), url = URL.createObjectURL(pdf ? new Blob([data], { type: 'application/pdf' }) : data);
+    const v = document.createElement('div');
+    v.className = 'recibo';
+    v.innerHTML = `<header><button class="btn">← Voltar</button><a class="btn forte" href="${url}" download="${esc(d.nome)}">⬇ Baixar</a></header><div class="rolar visor">${pdf ? `<iframe title="${esc(d.nome)}" src="${url}"></iframe><a class="btn" href="${url}" target="_blank" rel="noopener">↗ Abrir em tela cheia</a>` : `<img src="${url}" alt="${esc(d.doc_tipo || d.nome)}">`}</div>`;
+    v.querySelector('button').onclick = () => { v.remove(); URL.revokeObjectURL(url); };
+    document.body.append(v);
+    v.querySelector('button').focus();
+  } catch (e) { console.error(e); avisar('Não foi possível abrir. Tente de novo.'); }
+  botao.disabled = false;
+}
 
 async function copiarPix() {
   try { await navigator.clipboard.writeText(chavePix()); avisar('Chave PIX copiada. Cole no app do seu banco.'); }
@@ -227,6 +414,32 @@ async function copiarPix() {
 }
 function comprovante(i) { observacao = 'Comprovante do honorário de ' + D.pendentes[i].ref; ir('docs'); avisar('Escolha a foto ou o PDF do comprovante.'); }
 
+function verPagamento(lista, i) {
+  const p = D[lista][i], pend = lista === 'pendentes', ad = adicionaisDe(p), base = Math.round((p.valor - somaAdicionais(ad)) * 100) / 100;
+  const lin = (a, b, cl = '') => `<div class="${cl}"><span>${a}</span><b>${b}</b></div>`;
+  const selo = pend ? seloPend(p) : '<span class="selo ok">✓ Pago</span>';
+  document.querySelector('.folha')?.remove();
+  const f = document.createElement('div');
+  f.className = 'folha';
+  f.innerHTML = `<div class="folha-caixa" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
+    <div class="folha-topo"><div><span class="sub">Honorário</span><h2 id="folha-titulo">${esc(p.ref)}</h2></div><button class="fechar" aria-label="Fechar">✕</button></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px"><div class="valor">${brl(p.valor)}</div>${selo}</div>
+    <div class="det">${lin('Honorário do mês', brl(base))}${ad.map(a => lin(esc(a.nome), brl(a.valor))).join('')}${ad.length ? lin('Total', brl(p.valor), 'total') : ''}</div>
+    <div class="det">${lin('Vencimento', vencimentoDaRef(D.cliente, p.ref))}${pend ? lin('Situação', p.conferindo ? 'Comprovante enviado. O escritório está conferindo.' : p.atrasado ? 'Vencido, aguardando pagamento' : 'Aguardando pagamento')
+      : lin('Pago em', dia(p.data)) + (p.forma ? lin('Forma', esc(p.forma)) : '')}${p.descricao ? lin('Observação', esc(p.descricao)) : ''}</div>
+    ${pend && !p.conferindo ? blocoPix(p.valor, p.ref) : ''}
+    <div class="botoes">${pend ? `<button class="btn ${p.conferindo ? '' : 'forte'}" data-a="comp">📎 ${p.conferindo ? 'Enviar outro comprovante' : 'Já paguei: enviar comprovante'}</button>` : ''}<button class="btn" data-a="recibo">🧾 Recibo para salvar ou imprimir</button></div></div>`;
+  const fechar = () => { f.remove(); document.removeEventListener('keydown', tecla); };
+  const tecla = e => { if (e.key === 'Escape' && !document.querySelector('.recibo')) fechar(); };
+  f.addEventListener('click', e => { if (e.target === f) fechar(); });
+  f.querySelector('.fechar').onclick = fechar;
+  f.querySelector('[data-a=recibo]').onclick = () => verRecibo(lista, i);
+  const comp = f.querySelector('[data-a=comp]');
+  if (comp) comp.onclick = () => { fechar(); comprovante(i); };
+  document.addEventListener('keydown', tecla);
+  document.body.append(f);
+  f.querySelector('.fechar').focus();
+}
 function verRecibo(lista, i) {
   const p = D[lista][i];
   const div = document.createElement('div');
@@ -309,8 +522,18 @@ addEventListener('hashchange', () => { if (/c=/.test(location.hash)) abrir(); })
 let vistoEm = Date.now();
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { vistoEm = Date.now(); return; }
-  if (D && Date.now() - vistoEm > 60000 && !document.querySelector('.recibo')) { try { if (await buscar()) mostrar(); else abrir(); } catch (e) {} }
+  if (D && Date.now() - vistoEm > 60000 && !document.querySelector('.recibo, .folha')) { try { if (await buscar()) mostrar(); else abrir(); } catch (e) {} }
 });
+const situacao = () => D ? JSON.stringify([D.pendentes.map(p => [p.ref, p.valor, p.conferindo]), D.pagos.map(p => p.id), D.documentos.length, D.entregas.length, D.enviados.length]) : '';
+setInterval(async () => {
+  if (!D || document.hidden || document.querySelector('.recibo, .folha') || document.activeElement?.id === 'obs') return;
+  const antes = situacao(), abertos = D.pendentes.map(p => chaveRef(p.ref));
+  try { if (!await buscar()) return; } catch (e) { return; }
+  if (situacao() === antes) return;
+  const y = scrollY; mostrar(); scrollTo(0, y);
+  const pagos = D.pagos.filter(p => abertos.includes(chaveRef(p.ref)));
+  if (pagos.length) avisar(`✓ O escritório confirmou o pagamento de ${pagos.map(p => p.ref).join(', ')}.`);
+}, 30000);
 abrir();
 </script>
 </body>
