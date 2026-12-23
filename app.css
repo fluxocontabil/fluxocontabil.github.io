@@ -469,7 +469,7 @@ body{background:var(--bg);}
 .user-avatar{width:34px;height:34px;border-radius:10px;background:var(--brand-grad);}
 
 /* Barra do topo */
-#topbar{height:62px;padding:0 28px;background:rgba(17,24,39,0.72);backdrop-filter:saturate(160%) blur(12px);-webkit-backdrop-filter:saturate(160%) blur(12px);border-bottom:1px solid var(--border);}
+#topbar{position:relative;z-index:60;height:62px;padding:0 28px;background:rgba(17,24,39,0.72);backdrop-filter:saturate(160%) blur(12px);-webkit-backdrop-filter:saturate(160%) blur(12px);border-bottom:1px solid var(--border);}
 .light #topbar{background:rgba(255,255,255,0.8);}
 #search-bar{max-width:380px;}
 #search-bar input{height:38px;border-radius:11px;background:var(--bg3);padding-left:36px;font-size:13.5px;}
