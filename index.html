@@ -650,7 +650,7 @@
 <script src="comum.js?v=2"></script>
 <script src="dados.js?v=1"></script>
 <script src="arquivo-base.js?v=3"></script>
-<script src="arquivo.js?v=1"></script>
+<script src="arquivo.js?v=2"></script>
 <script>
 // ============================================================
 // CONSTANTS
@@ -1603,13 +1603,15 @@ async function gravarEntrega(clienteId, ref, tipo, entregueEm, valor, obs) {
   const { data: saved, error } = await window._supabase.from('entregas_impostos').insert(obj).select().single();
   if (error) { showToast('Erro ao confirmar: ' + error.message, 'error'); return false; }
   DB.entregasImpostos.push(mapEntrega(saved));
-  return true;
+  return saved.id;
 }
 
 async function marcarImpostoEntregue(clienteId, tipo) {
   const ref = tipo.startsWith('parc-') ? refMes(xParcAno, xParcMes) : refMes(xImpAno, xImpMes);
-  if (!await gravarEntrega(clienteId, ref, tipo, hojeYmd())) return;
+  const id = await gravarEntrega(clienteId, ref, tipo, hojeYmd());
+  if (!id) return;
   showToast('Imposto marcado como entregue!', 'success');
+  avisarCliente(clienteId, id);
   updateBadges();
   renderPage(currentPage);
 }

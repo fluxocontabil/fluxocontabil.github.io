@@ -190,8 +190,11 @@ async function abrir() {
     console.error(e);
     return tela('📡', 'Não foi possível abrir', 'Confira sua internet e tente de novo.', true);
   }
+  // Veio pelo toque no aviso: abre direto nos impostos
+  if (/[&#]ir=impostos/.test(location.hash)) { aba = 'impostos'; history.replaceState(null, '', '#c=' + token); }
   prepararInstalacao();
   mostrar();
+  verAvisos();
 }
 
 // O que o cliente deve: lançado como "Em Aberto" pelo escritório ou mês sem pagamento
@@ -343,6 +346,7 @@ const ABAS = {
       </div>
       <div class="grade duas" style="margin-top:14px">
         ${faltaXml ? `<section class="card"><h2>📤 Envie o XML das suas notas</h2><p class="sub">O escritório ainda não recebeu os arquivos de ${mes}.</p><div class="botoes"><button class="btn forte" onclick="ir('docs')">Enviar agora</button></div></section>` : ''}
+        <section class="card" id="card-avisos" hidden></section>
         <section class="card" id="card-instalar" ${instalado() ? 'hidden' : ''}><h2>📱 Deixe na tela do celular</h2><p class="sub" id="txt-instalar">${ehIphone() ? 'No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".' : 'Abra como um aplicativo, sem procurar o link toda vez.'}</p>
           ${ehIphone() ? '' : '<div class="botoes"><button class="btn" onclick="instalarApp()">Instalar</button></div>'}</section>
       </div>`;
@@ -387,6 +391,7 @@ function mostrar() {
     <svg viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30C200 0 380 58 600 30S1000 4 1200 30V60H0Z"/><path d="M0 42C220 62 400 20 640 40S1020 58 1200 36V60H0Z"/></svg></header>
     <main><nav class="menu" aria-label="Partes do portal">${MENU.map(([id, ic, nome]) => `<button onclick="ir('${id}')" ${aba === id ? 'aria-current="page"' : ''}><span>${ic}</span>${nome}</button>`).join('')}</nav><div id="conteudo">${ABAS[aba]()}</div>
     ${e.telefone || e.email ? `<p class="sub" style="text-align:center;padding:20px 0">${[e.telefone, e.email].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</main>`;
+  pintarAvisos();
 }
 function ir(qual) { aba = qual; mostrar(); scrollTo(0, 0); }
 
@@ -496,6 +501,80 @@ async function enviar(campo) {
   ir('docs');
   avisar([certos && (certos === 1 ? '✓ Arquivo recebido pelo escritório.' : `✓ ${certos} arquivos recebidos pelo escritório.`), ...falhas].filter(Boolean).join(' '));
 }
+
+// ---------- Avisos no celular (imposto enviado) ----------
+// O aparelho tem uma inscrição só; cada empresa (código do link) liga ou desliga a sua
+const temAviso = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let avisoLigado = false;
+const avisosLer = () => { try { return JSON.parse(localStorage.getItem('portal_avisos') || '[]'); } catch (e) { return []; } };
+const avisosGuardar = l => { try { localStorage.setItem('portal_avisos', JSON.stringify(l)); } catch (e) {} };
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function registrarAparelho(sub) {
+  const j = sub.toJSON(), { data, error } = await banco.rpc('portal_avisos_ligar', { p_token: token, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  if (error || !data) throw error || Error('link inválido');
+}
+// Ao abrir: confere se os avisos continuam ligados neste aparelho
+async function verAvisos() {
+  avisoLigado = false;
+  if (temAviso && Notification.permission === 'granted' && avisosLer().includes(token)) {
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js'), sub = await reg.pushManager.getSubscription();
+      if (sub) { avisoLigado = true; pintarAvisos(); await registrarAparelho(sub); }
+    } catch (e) { console.error(e); }
+  }
+  pintarAvisos();
+}
+function pintarAvisos() {
+  const c = document.getElementById('card-avisos');
+  if (!c) return;
+  const caixa = (titulo, txt, botao) => `<h2>🔔 ${titulo}</h2><p class="sub">${txt}</p>${botao ? `<div class="botoes">${botao}</div>` : ''}`;
+  c.hidden = false;
+  if (!temAviso) c.innerHTML = caixa('Avisos no celular', ehIphone() ? (instalado() ? 'Atualize o iPhone (versão 16.4 ou mais nova) para receber avisos.' : 'No iPhone, primeiro adicione o portal à Tela de Início. Depois abra por lá e ligue os avisos.') : 'Este navegador não recebe avisos. Abra o link pelo Chrome.');
+  else if (Notification.permission === 'denied') c.innerHTML = caixa('Avisos bloqueados', 'As notificações do portal estão bloqueadas neste aparelho. Libere nas configurações do navegador, em Notificações, e abra o portal de novo.');
+  else if (avisoLigado) c.innerHTML = caixa('Avisos ligados', 'Este aparelho avisa quando o escritório enviar um imposto.', '<button class="btn" onclick="desligarAvisos(this)">Desligar</button>');
+  else c.innerHTML = caixa('Receba um aviso no celular', 'Saiba na hora quando o escritório enviar um imposto para você.', '<button class="btn forte" onclick="ligarAvisos(this)">Ativar avisos</button>');
+}
+async function ligarAvisos(botao) {
+  botao.disabled = true; botao.textContent = 'Ativando...';
+  try {
+    if (await Notification.requestPermission() !== 'granted') { avisar('Para receber, toque em "Permitir" quando o celular perguntar.'); return; }
+    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { data, error } = await banco.functions.invoke('avisos', { method: 'GET' });
+      if (error || !data?.publica) throw error || Error('sem chave');
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(data.publica) });
+    }
+    await registrarAparelho(sub);
+    avisosGuardar([...new Set([...avisosLer(), token])]);
+    avisoLigado = true;
+    reg.showNotification('Avisos ligados ✓', { body: 'É assim que você vai saber quando chegar um imposto.', icon: '../icon-192.png', tag: 'ligado' }).catch(() => {});
+    avisar('✓ Avisos ligados neste aparelho.');
+  } catch (e) { console.error(e); avisar('Não foi possível ligar os avisos. Confira a internet e tente de novo.'); }
+  finally { pintarAvisos(); }
+}
+async function desligarAvisos(botao) {
+  botao.disabled = true;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(), sub = await reg?.pushManager.getSubscription();
+    if (sub) {
+      const { error } = await banco.rpc('portal_avisos_desligar', { p_token: token, p_endpoint: sub.endpoint });
+      if (error) throw error;
+    }
+    const resto = avisosLer().filter(t => t !== token);
+    avisosGuardar(resto);
+    if (sub && !resto.length) await sub.unsubscribe();
+    avisoLigado = false;
+    avisar('Avisos desligados neste aparelho.');
+  } catch (e) { console.error(e); avisar('Não foi possível desligar. Tente de novo.'); }
+  pintarAvisos();
+}
+if (temAviso) navigator.serviceWorker.addEventListener('message', e => {
+  if (!e.data || !/^#c=/.test(e.data.abrir || '')) return;
+  document.querySelectorAll('.recibo, .folha').forEach(x => x.remove());
+  history.replaceState(null, '', e.data.abrir); abrir();
+});
 
 // ---------- Instalar como aplicativo ----------
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

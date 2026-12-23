@@ -148,6 +148,16 @@ function envSituacao() {
   if (feito) av.textContent = `Já marcado como enviado em ${arqData(feito.entregueEm)}. Aqui você só guarda o PDF.`;
   document.getElementById('ce-salvar').textContent = feito ? 'Guardar PDF' : '✓ Marcar como enviado';
 }
+// Aviso no celular do cliente que ligou os avisos no portal. Se falhar, o envio do imposto continua valendo.
+async function avisarCliente(clienteId, entregaId) {
+  const c = DB.clientes.find(x => x.id === clienteId);
+  if (!c || !c.portal_token || !entregaId) return;
+  try {
+    const { data, error } = await window._supabase.functions.invoke('avisos', { body: { entrega: entregaId } });
+    if (error) throw error;
+    if (data && data.enviados) showToast(`🔔 Aviso enviado para o celular: ${esc(c.nome)}.`, 'success');
+  } catch (e) { console.error('aviso', e); }
+}
 async function salvarEnvioImposto() {
   const $ = id => document.getElementById(id), e = envEscolha(), lista = [...$('ce-arquivos').files];
   if ($('ce-salvar').disabled) return;
@@ -160,18 +170,21 @@ async function salvarEnvioImposto() {
   arqOcupado('ce-salvar', true);
   try {
     // Primeiro marca o envio: se o PDF falhar, tentar de novo só guarda o PDF, sem marcar duas vezes
-    if (!e.entrega && !await gravarEntrega(e.clienteId, e.ref, e.tipo, $('ce-data').value, parseFloat($('ce-valor').value) || null, $('ce-obs').value.trim())) return;
+    let entregaId = e.entrega && e.entrega.id;
+    if (!e.entrega && !(entregaId = await gravarEntrega(e.clienteId, e.ref, e.tipo, $('ce-data').value, parseFloat($('ce-valor').value) || null, $('ce-obs').value.trim()))) return;
     let pasta = null;
     try { if (lista.length) pasta = await arqSubir(e.clienteId, 'imposto', lista, { doc_tipo: e.nome, ref: e.ref, entrega_tipo: e.tipo }); }
     catch (x) {
       console.error(x);
       showToast(`O imposto está marcado como enviado, mas ${x.guardados ? `só ${x.guardados} de ${lista.length} arquivos foram guardados` : 'o PDF não foi guardado'}. ${arqErro(x)}`, 'error');
       if (x.guardados) $('ce-arquivos').value = '';
+      avisarCliente(e.clienteId, entregaId);
       updateBadges(); renderPage(currentPage); return;
     }
     closeModal('modal-confirmar-entrega');
     showToast(lista.length ? `Enviado: ${esc(e.nome)}.${pasta.portal ? ' O cliente já vê no portal.' : ''}` : `${esc(e.nome)} marcado como enviado!`, 'success');
     updateBadges(); renderPage(currentPage);
+    avisarCliente(e.clienteId, entregaId);
   } finally { arqOcupado('ce-salvar', false, ''); envSituacao(); }
 }
 
