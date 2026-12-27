@@ -291,6 +291,35 @@
   </div>
 </div>
 
+<!-- MODAL PEDIR DOCUMENTO -->
+<div class="modal-overlay" id="modal-pedido">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <div class="modal-title">📥 Pedir documento</div>
+      <button class="modal-close" aria-label="Fechar" onclick="closeModal('modal-pedido')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div id="pd-um" class="arq-nome"></div>
+        <div class="form-group" id="pd-varios">
+          <label class="form-label" for="pd-busca">Clientes *</label>
+          <input id="pd-busca" class="form-input" placeholder="Procurar cliente..." oninput="pedidoFiltrar()" autocomplete="off">
+          <div class="pd-lista" id="pd-lista"></div>
+          <div class="arq-dica"><button type="button" onclick="pedidoMarcar(true)">Marcar todos</button> · <button type="button" onclick="pedidoMarcar(false)">Desmarcar</button> · <span id="pd-conta"></span></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="pd-titulo">O que você precisa? *</label><input id="pd-titulo" class="form-input" list="pd-tipos" maxlength="120" placeholder="Ex: Extrato bancário" autocomplete="off"><datalist id="pd-tipos"></datalist></div>
+        <div class="form-group"><label class="form-label" for="pd-ref">De qual mês?</label><select id="pd-ref" class="form-input"></select></div>
+        <div class="form-group"><label class="form-label" for="pd-prazo">Enviar até <span style="font-weight:400">(opcional)</span></label><input id="pd-prazo" class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label" for="pd-obs">Recado para o cliente <span style="font-weight:400">(opcional)</span></label><input id="pd-obs" class="form-input" maxlength="300" placeholder="Ex: Mandar o PDF, não a foto"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-pedido')">Cancelar</button>
+      <button class="btn btn-primary" id="pd-salvar" onclick="salvarPedido()">📥 Pedir</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL VALOR ADICIONAL -->
 <div class="modal-overlay" id="modal-adicional">
   <div class="modal" style="max-width:420px">
@@ -698,10 +727,12 @@ document.addEventListener('visibilitychange', async () => {
   if (await buscarPlano() && meuPlano && meuPlano.situacao === 'bloqueada') mostrarBloqueio();
 });
 // Telas que mostram se o cliente viu a guia: confere ao voltar para o app e a cada minuto
-const TELAS_VISTO = ['arquivo', 'entregar-impostos', 'parcelamento', 'cliente-detail'];
+const TELAS_VISTO = ['arquivo', 'entregar-impostos', 'parcelamento', 'cliente-detail', 'alertas'];
 async function conferirVistos() {
   if (document.hidden || !TELAS_VISTO.includes(currentPage) || Date.now() - vistosDesde < 50000 || document.getElementById('app').style.display !== 'flex') return;
-  try { if (!await atualizarVistos()) return; } catch (e) { return; }
+  let mudou = false;
+  try { mudou = await atualizarVistos(); mudou = await atualizarPedidos() || mudou; } catch (e) { console.error(e); }
+  if (!mudou) return;
   // não redesenha enquanto a pessoa digita ou está com uma janela aberta; aparece na próxima troca de tela
   if (document.querySelector('.modal-overlay.open') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
   const area = document.getElementById('page-area'), y = area.scrollTop;
@@ -724,7 +755,7 @@ async function entrarNoApp() {
   renderPage('dashboard');
   updateBadges();
   setTimeout(() => {
-    const nAlertas = getImpostosVencendoEm(1).length + getHonorariosVencendoEm(3).length + tarefasAtrasadasOuHoje().length + arquivosNovos.length + docsVencendo().length;
+    const nAlertas = getImpostosVencendoEm(1).length + getHonorariosVencendoEm(3).length + tarefasAtrasadasOuHoje().length + arquivosNovos.length + docsVencendo().length + pedidosAtrasados().length;
     if (nAlertas > 0) showToast(`🔔 Você tem ${nAlertas} alerta(s) pendente(s)!`, 'warning');
     if (!dadosEmpresa) showToast('⚠️ Cadastre os dados da sua empresa em "Minha Empresa"!', 'warning');
   }, 800);
@@ -2393,7 +2424,7 @@ function renderAlertas() {
   const impostosProx = getImpostosVencendoEm(1);
   const honorProx = getHonorariosVencendoEm(3);
   const tarefasProx = tarefasAtrasadasOuHoje().sort((a,b) => a.prazo.localeCompare(b.prazo));
-  const total = impostosProx.length + honorProx.length + tarefasProx.length + arquivosNovos.length + docsVencendo().length;
+  const total = impostosProx.length + honorProx.length + tarefasProx.length + arquivosNovos.length + docsVencendo().length + pedidosAtrasados().length;
   const labelDia =(diff) => diff < 0 ? `Atrasado há ${Math.abs(diff)} dia(s)` : diff===0 ? 'Vence hoje!' : diff===1 ? 'Vence amanhã' : `Vence em ${diff} dias`;
 
   return `
@@ -2402,6 +2433,7 @@ function renderAlertas() {
   ${total===0 ? `<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Nenhuma pendência no momento!</div><div class="empty-sub">Tudo em dia.</div></div>` : ''}
   ${cartaoArquivosNovos()}
   ${cartaoDocsVencendo()}
+  ${cartaoPedidosAtrasados()}
   ${impostosProx.length ? `<div class="card" style="margin-bottom:14px;border-left:3px solid var(--yellow)">
     <div class="card-header"><div class="card-title">⏰ Impostos atrasados ou vencendo até amanhã (${impostosProx.length})</div></div>
     <div class="card-body" style="padding:8px">${impostosProx.map(({cliente,imposto,due,diff,ano,mes,ref}) => `<div class="alert-item">
@@ -3186,7 +3218,7 @@ function updateBadges() {
   refreshObrigStatus();
   const nObrig = clientesInadimplentes().length;
   const nTarefas = tarefasAtrasadasOuHoje().length;
-  const nAlert = getImpostosVencendoEm(1).length + getHonorariosVencendoEm(3).length + nTarefas + arquivosNovos.length + docsVencendo().length;
+  const nAlert = getImpostosVencendoEm(1).length + getHonorariosVencendoEm(3).length + nTarefas + arquivosNovos.length + docsVencendo().length + pedidosAtrasados().length;
   const bo = document.getElementById('badge-obrig');
   const ba = document.getElementById('badge-alertas');
   const bt = document.getElementById('badge-tarefas');

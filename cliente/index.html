@@ -126,6 +126,11 @@ main{max-width:980px;margin:-46px auto 0;padding:0 16px;position:relative;}
 .recibo header{display:flex;gap:8px;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);}
 .recibo .rolar{flex:1;overflow:auto;}
 .recibo iframe{border:0;width:820px;height:1180px;transform-origin:0 0;display:block;}
+.pediu{border-color:var(--azul2);box-shadow:inset 4px 0 0 var(--azul2);}
+.enviar-pedido{position:relative;overflow:hidden;display:inline-flex;align-items:center;cursor:pointer;margin-left:auto;}
+.enviar-pedido input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0;}
+.enviar-pedido:focus-within{outline:3px solid var(--azul2);outline-offset:2px;}
+.enviar-pedido:has(input:disabled){opacity:.6;}
 @media (min-width:820px){
   body{padding-bottom:40px;}
   .topo{padding-bottom:128px;} .topo h1{font-size:29px;}
@@ -190,8 +195,9 @@ async function abrir() {
     console.error(e);
     return tela('📡', 'Não foi possível abrir', 'Confira sua internet e tente de novo.', true);
   }
-  // Veio pelo toque no aviso: abre direto nos impostos
-  if (/[&#]ir=impostos/.test(location.hash)) { aba = 'impostos'; history.replaceState(null, '', '#c=' + token); }
+  // Veio pelo toque no aviso ou pelo link do WhatsApp: abre direto na parte certa
+  const irPara = (location.hash.match(/[&#]ir=(impostos|docs)/) || [])[1];
+  if (irPara) { aba = irPara; history.replaceState(null, '', '#c=' + token); }
   prepararInstalacao();
   mostrar();
   verAvisos();
@@ -325,6 +331,17 @@ function letrasAnimadas(txt) {
 }
 let animou = false;
 
+// ---------- Documentos que o escritório pediu ----------
+const pedidos = () => D.pedidos || [];
+function linhaPedido(p) {
+  const n = p.prazo ? diasPara(p.prazo) : null;
+  const prazo = n === null ? '' : n < 0 ? `Era para ${dia(p.prazo)}` : n === 0 ? 'Enviar hoje' : `Enviar até ${dia(p.prazo)}`;
+  return `<div class="linha"><div class="meio"><b>${esc(p.titulo)}${p.ref ? ' · ' + esc(p.ref) : ''}</b><span class="sub">${[prazo, p.obs].filter(Boolean).map(esc).join(' · ') || 'Pedido em ' + dia(p.criado_em)}</span></div>${n !== null && n < 0 ? '<span class="selo venc">Atrasado</span>' : ''}
+    <label class="btn forte enviar-pedido">📤 Enviar<input type="file" multiple accept="${TIPOS.map(t => '.' + t).join(',')}" aria-label="Enviar ${esc(p.titulo)}" onchange="enviar(this,'${esc(p.id)}')"></label></div>`;
+}
+const verPedidos = () => { if (D && aba === 'docs' && pedidos().length) marcarVisto([], null, pedidos().map(p => p.id)); };
+document.addEventListener('visibilitychange', verPedidos);
+
 const ABAS = {
   inicio() {
     const c = D.cliente, e = D.escritorio || {}, mes = refMes(new Date().getFullYear(), new Date().getMonth());
@@ -339,6 +356,7 @@ const ABAS = {
         <h2 class="bem" aria-label="Bem-vindo ao Portal do Cliente">${letrasAnimadas('Bem-vindo ao Portal do Cliente')}</h2>
         <p class="sub ${primeira ? 'surgir' : ''}">${nome ? `Olá, ${esc(nome)}! ` : ''}Aqui você acompanha tudo da <b>${esc(c.nome)}</b>${e.nome ? ` com a <b>${esc(e.nome)}</b>` : ''}: honorários, impostos e documentos, em um lugar só.</p>
       </section>
+      ${pedidos().length ? `<section class="card pediu" style="margin-top:14px"><h2>📥 O escritório pediu ${pedidos().length === 1 ? '1 documento' : pedidos().length + ' documentos'}</h2><p class="sub">${pedidos().slice(0, 3).map(p => esc(p.titulo) + (p.ref ? ' de ' + esc(p.ref) : '')).join(', ')}${pedidos().length > 3 ? ` e mais ${pedidos().length - 3}` : ''}.</p><div class="botoes"><button class="btn forte" onclick="ir('docs')">Enviar agora</button></div></section>` : ''}
       <div class="atalhos ${primeira ? 'surgir' : ''}">
         ${atalho('pagar', '💰', 'Honorários', abertos ? `${abertos > 1 ? abertos + ' meses' : '1 mês'} para pagar${venc ? ` · ${venc} vencido${venc > 1 ? 's' : ''}` : ''}` : '✓ Tudo em dia', venc)}
         ${atalho('impostos', '🧾', 'Impostos', impMes ? `${impMes} enviado${impMes > 1 ? 's' : ''} em ${mes}` : `Nada enviado em ${mes} ainda`)}
@@ -367,7 +385,7 @@ const ABAS = {
   },
   docs() {
     const alv = docsDe('documento'), emp = docsDe('empresa'), outros = D.documentos.map((d, i) => ({ ...d, i })).filter(d => !docCat(d));
-    return `<div class="grade duas"><div class="grade">
+    return `${pedidos().length ? `<section class="card pediu" style="margin-bottom:14px"><h2>📥 O escritório pediu</h2><p class="sub" style="margin:-6px 0 6px">Toque em Enviar e escolha a foto ou o arquivo. Pode mandar mais de um.</p>${pedidos().map(linhaPedido).join('')}</section>` : ''}<div class="grade duas"><div class="grade">
         <section class="card"><h2>📜 Alvarás e certidões</h2>${alv.map(linhaValidade).join('') || '<p class="vazio">Nenhum alvará ou certidão ainda.</p>'}</section>
         <section class="card"><h2>🏢 ${ehAssociacao() ? 'Estatuto, atas e documentos' : 'Documentos da empresa'}</h2><p class="sub" style="margin:-6px 0 6px">${ehAssociacao() ? 'Estatuto social, atas e outros documentos da entidade.' : 'Contrato social, estatuto, atas, cartão CNPJ e outros.'}</p>${emp.map(linhaDoc).join('') || '<p class="vazio">Nenhum documento ainda.</p>'}</section>
         ${outros.length ? `<section class="card"><h2>📁 Outros documentos</h2>${outros.map(linhaDoc).join('')}</section>` : ''}
@@ -392,7 +410,7 @@ function mostrar() {
     <main><nav class="menu" aria-label="Partes do portal">${MENU.map(([id, ic, nome]) => `<button onclick="ir('${id}')" ${aba === id ? 'aria-current="page"' : ''}><span>${ic}</span>${nome}</button>`).join('')}</nav><div id="conteudo">${ABAS[aba]()}</div>
     ${e.telefone || e.email ? `<p class="sub" style="text-align:center;padding:20px 0">${[e.telefone, e.email].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</main>`;
   pintarAvisos();
-  verImpostos();
+  verImpostos(); verPedidos();
 }
 // Conta para o escritório que o cliente viu o imposto ou abriu a guia. Se falhar, o portal continua normal.
 const jaVistos = new Set();
@@ -400,12 +418,12 @@ const jaVistos = new Set();
 function ehEscritorio() { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token/.test(k)); } catch (e) { return false; } }
 const verImpostos = () => { if (D && aba === 'impostos') marcarVisto(D.entregas.map(x => x.id).filter(Boolean)); };
 document.addEventListener('visibilitychange', verImpostos); // abriu em segundo plano e só olhou depois
-async function marcarVisto(entregas, arquivo) {
-  const novas = entregas.filter(id => !jaVistos.has(id));
+async function marcarVisto(entregas, arquivo, peds) {
+  const novas = (peds || entregas).filter(id => !jaVistos.has(id));
   if (document.hidden || ehEscritorio() || (!novas.length && (!arquivo || jaVistos.has(arquivo)))) return;
   [...novas, arquivo].forEach(id => id && jaVistos.add(id));
   try {
-    const { error } = await banco.rpc('portal_viu', { p_token: token, p_entregas: novas, p_arquivo: arquivo || null });
+    const { error } = peds ? await banco.rpc('portal_pedidos_vistos', { p_token: token, p_pedidos: novas }) : await banco.rpc('portal_viu', { p_token: token, p_entregas: novas, p_arquivo: arquivo || null });
     if (error) throw error;
   } catch (e) { console.error('visto', e); [...novas, arquivo].forEach(id => jaVistos.delete(id)); }
 }
@@ -494,7 +512,7 @@ async function baixar(i, botao) {
 }
 
 const TIPOS = ['pdf', 'xml', 'zip', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'ofx'];
-async function enviar(campo) {
+async function enviar(campo, pedido) {
   const arquivos = [...campo.files], recado = observacao.trim(), falhas = [];
   if (!arquivos.length) return;
   campo.disabled = true;
@@ -509,12 +527,14 @@ async function enviar(campo) {
       const caminho = `portal/${token}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const up = await banco.storage.from('documentos').upload(caminho, a);
       if (up.error) throw up.error;
-      const reg = await banco.rpc('portal_registrar_arquivo', { p_token: token, p_path: caminho, p_nome: a.name, p_tamanho: a.size, p_tipo: a.type || ext, p_obs: recado || null });
+      const reg = pedido ? await banco.rpc('portal_registrar_pedido', { p_token: token, p_path: caminho, p_nome: a.name, p_tamanho: a.size, p_tipo: a.type || ext, p_pedido: pedido })
+        : await banco.rpc('portal_registrar_arquivo', { p_token: token, p_path: caminho, p_nome: a.name, p_tamanho: a.size, p_tipo: a.type || ext, p_obs: recado || null });
       if (reg.error) throw reg.error;
       certos++;
     } catch (e) { console.error(e); falhas.push(`${a.name}: não foi enviado, tente de novo`); }
   }
-  if (certos && !falhas.length) observacao = '';
+  if (certos && !falhas.length && !pedido) observacao = '';
+  if (certos && pedido) jaVistos.delete(pedido); // se pedirem de novo, conta outra vez
   try { await buscar(); } catch (e) { console.error(e); }
   ir('docs');
   avisar([certos && (certos === 1 ? '✓ Arquivo recebido pelo escritório.' : `✓ ${certos} arquivos recebidos pelo escritório.`), ...falhas].filter(Boolean).join(' '));
@@ -549,8 +569,8 @@ function pintarAvisos() {
   c.hidden = false;
   if (!temAviso) c.innerHTML = caixa('Avisos no celular', ehIphone() ? (instalado() ? 'Atualize o iPhone (versão 16.4 ou mais nova) para receber avisos.' : 'No iPhone, primeiro adicione o portal à Tela de Início. Depois abra por lá e ligue os avisos.') : 'Este navegador não recebe avisos. Abra o link pelo Chrome.');
   else if (Notification.permission === 'denied') c.innerHTML = caixa('Avisos bloqueados', 'As notificações do portal estão bloqueadas neste aparelho. Libere nas configurações do navegador, em Notificações, e abra o portal de novo.');
-  else if (avisoLigado) c.innerHTML = caixa('Avisos ligados', 'Este aparelho avisa quando o escritório enviar um imposto.', '<button class="btn" onclick="desligarAvisos(this)">Desligar</button>');
-  else c.innerHTML = caixa('Receba um aviso no celular', 'Saiba na hora quando o escritório enviar um imposto para você.', '<button class="btn forte" onclick="ligarAvisos(this)">Ativar avisos</button>');
+  else if (avisoLigado) c.innerHTML = caixa('Avisos ligados', 'Este aparelho avisa quando o escritório enviar um imposto ou pedir um documento.', '<button class="btn" onclick="desligarAvisos(this)">Desligar</button>');
+  else c.innerHTML = caixa('Receba um aviso no celular', 'Saiba na hora quando o escritório enviar um imposto ou pedir um documento.', '<button class="btn forte" onclick="ligarAvisos(this)">Ativar avisos</button>');
 }
 async function ligarAvisos(botao) {
   botao.disabled = true; botao.textContent = 'Ativando...';
@@ -567,7 +587,7 @@ async function ligarAvisos(botao) {
     await registrarAparelho(sub);
     avisosGuardar([...new Set([...avisosLer(), token])]);
     avisoLigado = true;
-    reg.showNotification('Avisos ligados ✓', { body: 'É assim que você vai saber quando chegar um imposto.', icon: '../icon-192.png', tag: 'ligado' }).catch(() => {});
+    reg.showNotification('Avisos ligados ✓', { body: 'É assim que você vai saber quando chegar um imposto ou um pedido.', icon: '../icon-192.png', tag: 'ligado' }).catch(() => {});
     avisar('✓ Avisos ligados neste aparelho.');
   } catch (e) { console.error(e); avisar('Não foi possível ligar os avisos. Confira a internet e tente de novo.'); }
   finally { pintarAvisos(); }
@@ -621,7 +641,7 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { vistoEm = Date.now(); return; }
   if (D && Date.now() - vistoEm > 60000 && !document.querySelector('.recibo, .folha')) { try { if (await buscar()) mostrar(); else abrir(); } catch (e) {} }
 });
-const situacao = () => D ? JSON.stringify([D.pendentes.map(p => [p.ref, p.valor, p.conferindo]), D.pagos.map(p => p.id), D.documentos.map(d => d.id), D.entregas.map(x => x.id), D.enviados.length]) : '';
+const situacao = () => D ? JSON.stringify([D.pendentes.map(p => [p.ref, p.valor, p.conferindo]), D.pagos.map(p => p.id), D.documentos.map(d => d.id), D.entregas.map(x => x.id), pedidos().map(p => p.id), D.enviados.length]) : '';
 setInterval(async () => {
   if (!D || document.hidden || document.querySelector('.recibo, .folha') || document.activeElement?.id === 'obs') return;
   const antes = situacao(), abertos = D.pendentes.map(p => chaveRef(p.ref));

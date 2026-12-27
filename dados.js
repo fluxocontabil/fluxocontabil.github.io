@@ -33,6 +33,10 @@ async function buscarTudo(tabela, ordem) {
   }
 }
 
+function mapPedido(p) {
+  return { id: p.id, clienteId: p.cliente_id, titulo: p.titulo, ref: p.ref || '', obs: p.obs || '', prazo: p.prazo || '', criadoEm: p.criado_em, vistoEm: p.visto_em || null, recebidoEm: p.recebido_em || null };
+}
+
 function mapEntrega(x) {
   return { id: x.id, clienteId: x.cliente_id, ref: x.ref, tipo: x.tipo, entregueEm: x.entregue_em, valor: x.valor ?? null, obs: x.obs || '', registradoEm: x.registrado_em || null, vistoEm: x.cliente_viu_em || null, acompanha: !!x.acompanha_visto };
 }
@@ -76,10 +80,12 @@ async function loadDB() {
       if (e.code === '42P01' || e.code === 'PGRST205') { tarefasOk = false; return []; }
       throw e;
     });
-    const [clientes, impostos, funcionarios, honorarios, notas, avulsas, clientesXml, xmlEnvios, entregas, arquivos, tarefas] = await Promise.all([
+    // Pedidos de documento: a tabela pode ainda não existir no banco
+    const buscarPedidos = buscarTudo('pedidos_documentos').catch(e => { if (e.code === '42P01' || e.code === 'PGRST205') return []; throw e; });
+    const [clientes, impostos, funcionarios, honorarios, notas, avulsas, clientesXml, xmlEnvios, entregas, arquivos, tarefas, pedidos] = await Promise.all([
       buscarTudo('clientes', 'nome'), buscarTudo('impostos'), buscarTudo('funcionarios'), buscarTudo('honorarios'),
       buscarTudo('notas'), buscarTudo('obrigacoes_avulsas', 'data_limite'), buscarTudo('clientes_xml'),
-      buscarTudo('xml_envios'), buscarTudo('entregas_impostos'), buscarTudo('arquivos'), buscarTarefas
+      buscarTudo('xml_envios'), buscarTudo('entregas_impostos'), buscarTudo('arquivos'), buscarTarefas, buscarPedidos
     ]);
     DB = {
       clientes: clientes.map(mapCliente),
@@ -105,6 +111,7 @@ async function loadDB() {
       xmlEnvios: xmlEnvios.map(x => ({ id: x.id, clienteId: x.cliente_id, ref: x.ref, recebidoEm: x.recebido_em })),
       entregasImpostos: entregas.map(mapEntrega),
       arquivos,
+      pedidos: pedidos.map(mapPedido),
       tarefas: tarefas.map(mapTarefa)
     };
     tarefasTabelaOk = tarefasOk;

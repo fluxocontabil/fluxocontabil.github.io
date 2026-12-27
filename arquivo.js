@@ -9,7 +9,7 @@ function renderArquivo() {
   const c = arq.cliente && DB.clientes.find(x => x.id === arq.cliente);
   if (!c) {
     arq.cliente = null;
-    return `<div class="arq-topo"><div><div style="font-size:20px;font-weight:700">🗂️ Arquivos</div><div style="font-size:13px;color:var(--text2)">Escolha o cliente para enviar</div></div></div>${arqBuscaHtml()}<div id="arq-lista">${arqLista()}</div>`;
+    return `<div class="arq-topo"><div><div style="font-size:20px;font-weight:700">🗂️ Arquivos</div><div style="font-size:13px;color:var(--text2)">Escolha o cliente para enviar</div></div><div class="arq-acoes"><button class="btn btn-primary btn-sm" onclick="abrirPedido()">📥 Pedir documento</button></div></div>${pedidosResumoHtml()}${arqBuscaHtml()}<div id="arq-lista">${arqLista()}</div>`;
   }
   const cat = ARQ_CATS[arq.cat];
   return `<div class="arq-barra"><button class="btn btn-secondary btn-sm" onclick="${cat ? 'arqSecao(null)' : 'arqTrocarCliente()'}">← ${cat ? 'Opções' : 'Outro cliente'}</button><div class="arq-info"><div style="font-size:17px;font-weight:700">${esc(c.nome)}</div><div class="arq-sub">${esc(c.doc) || 'Sem CPF/CNPJ'} · ${esc(TIPOS_LABEL[c.tipo] || c.tipo)}</div></div><div class="arq-acoes"><button class="btn btn-secondary btn-sm" onclick="openClienteDetail('${c.id}')">Abrir ficha</button></div></div>
@@ -35,6 +35,7 @@ function arqOpcoesHtml(c) {
   const aviso = falta.length ? `<strong>⚠️ Obrigatório em ${arqRef()}: falta enviar ${falta.length}</strong><div class="arq-chips">${falta.map(botaoFalta).join('')}</div>`
     : temImp || mov ? `<strong>✓ Nada faltando em ${arqRef()}</strong>` : `<strong>Este cliente não tem imposto no cadastro, então o app não sabe o que cobrar.</strong><div class="arq-chips"><button class="btn btn-secondary btn-sm" onclick="openClienteDetail('${c.id}','impostos')">Cadastrar impostos</button></div>`;
   return `<div class="arq-aviso ${falta.length || !(temImp || mov) ? '' : 'arq-ok'}">${aviso}</div>
+  ${pedidosDoClienteHtml(c)}
   <div class="section-title">O que você quer enviar?</div>
   <div class="arq-opcoes">${Object.entries(ARQ_CATS).map(([k, v]) => `<button class="arq-opcao" onclick="arqSecao('${k}')"><span class="arq-icone" aria-hidden="true">${v.icone}</span><strong>${v.nome}</strong><span class="${sub[k][1] ? 'arq-urgente' : ''}">${sub[k][0]}</span></button>`).join('')}</div>`;
 }
@@ -316,4 +317,159 @@ function cartaoDocsVencendo() {
   const l = docsVencendo();
   if (!l.length) return '';
   return `<div class="card" style="margin-bottom:14px;border-left:3px solid var(--red)"><div class="card-header"><div class="card-title">📜 Alvarás e certidões vencidos ou vencendo (${l.length})</div></div><div class="card-body" style="padding:8px">${l.map(d => `<div class="alert-item"><div class="alert-dot" style="background:${d.dias < 0 ? 'var(--red)' : 'var(--yellow)'}"></div><div class="alert-info"><div class="alert-title">${esc(d.c.nome)} — ${esc(d.nome)}</div><div class="alert-sub">${arqValidade(d)}</div></div><button class="btn btn-secondary btn-sm" onclick="arqAbrirCliente('${d.c.id}','documento')">Ver</button></div>`).join('')}</div></div>`;
+}
+
+// ---------- pedir documento ao cliente (ele vê e envia pelo portal) ----------
+const PEDIDO_TIPOS = ['Extrato bancário', 'XML das notas', 'Notas de compra', 'Movimento de vendas', 'Folha de ponto', 'Documentos do funcionário', 'Comprovante de endereço', 'Contrato social', 'Certificado digital', 'Informe de rendimentos'];
+const pedidosTodos = () => DB.pedidos || [];
+const pedidosAbertos = clienteId => pedidosTodos().filter(p => !p.recebidoEm && (!clienteId || p.clienteId === clienteId)).sort((a, b) => (a.prazo || '9').localeCompare(b.prazo || '9') || String(a.criadoEm).localeCompare(String(b.criadoEm)));
+const pedidoAtrasado = p => !p.recebidoEm && !!p.prazo && diasAte(p.prazo) < 0;
+const pedidoNome = p => p.titulo + (p.ref ? ' de ' + p.ref : '');
+const pedidoCliente = p => DB.clientes.find(c => c.id === p.clienteId);
+function pedidosAtrasados() { return pedidosAbertos().filter(p => pedidoAtrasado(p) && pedidoCliente(p)); }
+
+let pedidoDe = null; // cliente único; null = escolher vários
+function abrirPedido(clienteId) {
+  const $ = x => document.getElementById(x), c = clienteId && DB.clientes.find(x => x.id === clienteId), h = new Date();
+  if (c && !c.portal_token) { showToast('Primeiro crie o link do portal deste cliente', 'info'); return abrirPortalCliente(c.id); }
+  pedidoDe = c ? c.id : null;
+  $('pd-um').textContent = c ? c.nome : ''; $('pd-um').style.display = c ? '' : 'none'; $('pd-varios').style.display = c ? 'none' : '';
+  $('pd-busca').value = '';
+  $('pd-lista').innerHTML = c ? '' : arqAtivos().sort((a, b) => !a.portal_token - !b.portal_token || a.nome.localeCompare(b.nome)).map(x => `<label class="${x.portal_token ? '' : 'sem'}" data-nome="${esc(normalizarTexto(x.nome))}"><input type="checkbox" value="${x.id}" onchange="pedidoContar()" ${x.portal_token ? '' : 'disabled'}><span>${esc(x.nome)}</span>${x.portal_token ? '' : '<small>sem portal</small>'}</label>`).join('') || '<div class="arq-dica" style="padding:12px">Nenhum cliente ativo.</div>';
+  $('pd-tipos').innerHTML = [...new Set([...PEDIDO_TIPOS, ...pedidosTodos().map(p => p.titulo)])].map(n => `<option value="${esc(n)}">`).join('');
+  const refs = Array.from({ length: 13 }, (_, n) => { const d = new Date(h.getFullYear(), h.getMonth() - n, 1); return refMes(d.getFullYear(), d.getMonth()); });
+  $('pd-ref').innerHTML = '<option value="">Não é de um mês</option>' + refs.map(r => `<option value="${r}">${r}</option>`).join('');
+  $('pd-ref').value = c && refs.includes(arqRef()) ? arqRef() : refs[0];
+  $('pd-titulo').value = ''; $('pd-obs').value = ''; $('pd-prazo').value = ''; $('pd-prazo').min = hojeYmd();
+  pedidoContar(); arqOcupado('pd-salvar', false, '📥 Pedir');
+  openModal('modal-pedido');
+}
+const pedidoCaixas = () => [...document.querySelectorAll('#pd-lista input:not(:disabled)')];
+function pedidoContar() { const n = pedidoCaixas().filter(x => x.checked).length; document.getElementById('pd-conta').textContent = arqPlural(n, 'cliente marcado', 'clientes marcados'); }
+function pedidoFiltrar() { const b = normalizarTexto(document.getElementById('pd-busca').value.trim()); document.querySelectorAll('#pd-lista label').forEach(l => { l.style.display = l.dataset.nome.includes(b) ? '' : 'none'; }); }
+function pedidoMarcar(sim) { pedidoCaixas().filter(x => !sim || x.closest('label').style.display !== 'none').forEach(x => { x.checked = sim; }); pedidoContar(); }
+async function salvarPedido() {
+  const $ = x => document.getElementById(x), titulo = $('pd-titulo').value.trim(), ref = $('pd-ref').value, prazo = $('pd-prazo').value, obs = $('pd-obs').value.trim();
+  if ($('pd-salvar').disabled) return;
+  const ids = pedidoDe ? [pedidoDe] : pedidoCaixas().filter(x => x.checked).map(x => x.value);
+  if (!ids.length) return showToast('Marque pelo menos um cliente', 'error');
+  if (!titulo) return showToast('Diga qual documento você precisa', 'error');
+  if (prazo && diasAte(prazo) < 0) return showToast('O prazo já passou. Escolha outra data.', 'error');
+  const igual = p => normalizarTexto(p.titulo) === normalizarTexto(titulo) && p.ref === ref;
+  const novos = ids.filter(id => !pedidosAbertos(id).some(igual)), repetidos = ids.length - novos.length;
+  if (!novos.length) return showToast(ids.length === 1 ? 'Esse documento já está pedido e o cliente ainda não enviou' : 'Esse documento já está pedido para todos eles', 'info');
+  arqOcupado('pd-salvar', true); $('pd-salvar').textContent = 'Pedindo...';
+  const feitos = [];
+  let erro = null;
+  for (const id of novos) {
+    const { data, error } = await window._supabase.from('pedidos_documentos').insert({ cliente_id: id, titulo, ref: ref || null, prazo: prazo || null, obs: obs || null }).select().single();
+    if (error) { erro = error; break; }
+    (DB.pedidos ||= []).push(mapPedido(data)); feitos.push(data.id);
+  }
+  arqOcupado('pd-salvar', false, '📥 Pedir');
+  if (erro) {
+    console.error(erro);
+    showToast(`${feitos.length ? `Só ${feitos.length} de ${novos.length} pedidos foram feitos.` : 'Não foi possível pedir.'} ${['42P01', 'PGRST205'].includes(erro.code) ? 'Essa parte ainda não foi ligada no banco.' : 'Confira a internet e tente de novo.'}`, 'error');
+  } else {
+    closeModal('modal-pedido');
+    showToast(`${feitos.length === 1 ? 'Pedido feito. O cliente já vê no portal.' : `Pedido feito para ${feitos.length} clientes.`}${repetidos ? ` ${arqPlural(repetidos, 'já tinha', 'já tinham')} esse pedido.` : ''}`, 'success');
+  }
+  updateBadges(); renderPage(currentPage);
+  avisarPedidos(feitos);
+}
+// Aviso no celular de quem ligou os avisos no portal. Se falhar, o pedido continua valendo.
+async function avisarPedidos(ids) {
+  let n = 0;
+  for (const id of ids) {
+    try {
+      const { data, error } = await window._supabase.functions.invoke('avisos', { body: { pedido: id } });
+      if (error) throw error;
+      if (data && data.enviados) n++;
+    } catch (e) { console.error('aviso', e); break; }
+  }
+  if (n) showToast(`🔔 Aviso enviado para o celular de ${arqPlural(n, 'cliente', 'clientes')}.`, 'success');
+}
+async function pedidoMudar(id, campos, msg) {
+  const { data, error } = await window._supabase.from('pedidos_documentos').update(campos).eq('id', id).select().single();
+  if (error || !data) { showToast('Não foi possível mudar o pedido. Tente de novo.', 'error'); return false; }
+  Object.assign(pedidosTodos().find(p => p.id === id), mapPedido(data));
+  showToast(msg, 'success'); updateBadges(); renderPage(currentPage);
+  return true;
+}
+function pedidoRecebido(id) { return pedidoMudar(id, { recebido_em: new Date().toISOString() }, 'Marcado como recebido'); }
+function pedidoDeNovo(id) {
+  const p = pedidosTodos().find(x => x.id === id);
+  customConfirm(`O cliente volta a ver o pedido “${pedidoNome(p)}”. O arquivo que ele já mandou continua guardado.`, 'Pedir de novo?').then(async ok => {
+    if (ok && await pedidoMudar(id, { recebido_em: null, visto_em: null, avisado_em: null, prazo: null }, 'Pedido feito de novo')) avisarPedidos([id]);
+  });
+}
+function pedidoCancelar(id) {
+  const p = pedidosTodos().find(x => x.id === id);
+  customConfirm(`O pedido “${pedidoNome(p)}” some do portal do cliente.`, 'Cancelar o pedido?').then(async ok => {
+    if (!ok) return;
+    const { error } = await window._supabase.from('pedidos_documentos').delete().eq('id', id);
+    if (error) { showToast('Não foi possível cancelar. Tente de novo.', 'error'); return; }
+    DB.pedidos = pedidosTodos().filter(x => x.id !== id);
+    showToast('Pedido cancelado', 'info'); updateBadges(); renderPage(currentPage);
+  });
+}
+// Um lembrete só, com tudo o que falta
+function pedidoLembrar(clienteId) {
+  const c = DB.clientes.find(x => x.id === clienteId), l = pedidosAbertos(clienteId);
+  if (!c || !l.length) return;
+  if (!telWhatsapp(c)) return showToast('Cliente sem telefone cadastrado', 'error');
+  const nome = (c.responsavel || '').trim().split(/\s+/)[0];
+  window.open(linkWhatsapp(c, `Olá${nome ? ', ' + nome : ''}! ${l.length === 1 ? 'Precisamos deste documento' : 'Precisamos destes documentos'} da ${c.nome}:\n\n${l.map(p => `• ${pedidoNome(p)}${p.prazo && !pedidoAtrasado(p) ? ` (até ${arqData(p.prazo)})` : ''}${p.obs ? ` - ${p.obs}` : ''}`).join('\n')}${c.portal_token ? `\n\nÉ só tocar aqui e enviar:\n${linkPortal(c)}&ir=docs` : ''}${dadosEmpresa && dadosEmpresa.nome ? `\n\n${dadosEmpresa.nome}` : ''}`), '_blank');
+}
+
+function pedidoHtml(p) {
+  const arquivos = arqTodos().filter(a => a.pedido_id === p.id), atrasado = pedidoAtrasado(p);
+  const selo = p.recebidoEm ? '<span class="badge badge-green">Recebido</span>' : atrasado ? '<span class="badge badge-red">Atrasado</span>' : '<span class="badge badge-yellow">Esperando</span>';
+  const sub = [p.recebidoEm ? `Recebido em ${arqDataHora(p.recebidoEm)}` : `Pedido em ${arqData(ymdLocal(new Date(p.criadoEm)))}${p.prazo ? ` · ${atrasado ? 'era para' : 'até'} ${arqData(p.prazo)}` : ''}`, p.obs && esc(p.obs)].filter(Boolean).join(' · ');
+  const visto = p.recebidoEm ? '' : p.vistoEm ? `<div class="arq-visto soviu">👀 Cliente viu o pedido em ${arqDataHora(p.vistoEm)}, mas não enviou</div>` : '<div class="arq-visto nao">⏳ O cliente ainda não viu</div>';
+  const botoes = p.recebidoEm ? `<button class="btn btn-secondary btn-sm" onclick="pedidoDeNovo('${p.id}')">↺ Pedir de novo</button>`
+    : `<button class="btn btn-secondary btn-sm" onclick="pedidoRecebido('${p.id}')">✓ Já recebi</button><button class="btn btn-secondary btn-sm" onclick="pedidoCancelar('${p.id}')" aria-label="Cancelar o pedido ${esc(pedidoNome(p))}">✕</button>`;
+  return `<div class="arq-linha ${p.recebidoEm ? 'arq-recebido' : atrasado ? 'arq-falta' : 'arq-espera'}"><div class="arq-info"><div class="arq-nome">${esc(p.titulo)}${p.ref ? ' · ' + esc(p.ref) : ''} ${selo}</div><div class="arq-sub">${sub}</div>${arqChips(arquivos)}${visto}</div><div class="arq-acoes">${botoes}</div></div>`;
+}
+function pedidosDoClienteHtml(c) {
+  const abertos = pedidosAbertos(c.id), feitos = pedidosTodos().filter(p => p.clienteId === c.id && p.recebidoEm).sort((a, b) => String(b.recebidoEm).localeCompare(String(a.recebidoEm))).slice(0, 12);
+  return `<div class="arq-barra" style="margin:18px 0 8px"><div class="arq-info section-title" style="margin:0">📥 Pedidos ao cliente</div><div class="arq-acoes">${abertos.length ? `<button class="btn btn-secondary btn-sm" onclick="pedidoLembrar('${c.id}')">📲 Lembrar</button>` : ''}<button class="btn btn-primary btn-sm" onclick="abrirPedido('${c.id}')">📥 Pedir documento</button></div></div>
+  ${abertos.length ? `<div class="card" style="margin-bottom:12px">${abertos.map(pedidoHtml).join('')}</div>` : '<div class="arq-dica" style="margin-bottom:12px">Nada esperando. Peça um extrato, por exemplo, e o cliente envia pelo portal.</div>'}
+  ${feitos.length ? `<details class="arq-ant" style="margin-bottom:12px"><summary>${arqPlural(feitos.length, 'pedido recebido', 'pedidos recebidos')}</summary><div class="card" style="margin-top:8px">${feitos.map(pedidoHtml).join('')}</div></details>` : ''}`;
+}
+// Tela inicial da aba Arquivos: quem ainda não mandou
+function pedidosResumoHtml() {
+  const grupos = DB.clientes.map(c => ({ c, l: pedidosAbertos(c.id) })).filter(g => g.l.length).sort((a, b) => b.l.filter(pedidoAtrasado).length - a.l.filter(pedidoAtrasado).length || a.c.nome.localeCompare(b.c.nome));
+  if (!grupos.length) return '';
+  const n = grupos.reduce((s, g) => s + g.l.length, 0);
+  return `<details class="arq-aviso" ${grupos.length <= 5 ? 'open' : ''}><summary><strong>📥 ${arqPlural(n, 'documento pedido', 'documentos pedidos')} e ainda não ${n === 1 ? 'enviado' : 'enviados'}</strong></summary><div class="card" style="margin-top:10px">${grupos.map(pedidoGrupoHtml).join('')}</div></details>`;
+}
+function pedidoGrupoHtml({ c, l }) {
+  const atr = l.filter(pedidoAtrasado).length;
+  return `<div class="arq-linha ${atr ? 'arq-falta' : 'arq-espera'}"><div class="arq-info">${arqNomeCli(c)}<div class="arq-sub">${l.map(p => esc(pedidoNome(p)) + (pedidoAtrasado(p) ? ' (atrasado)' : '')).join(', ')}</div></div><div class="arq-acoes"><button class="btn btn-secondary btn-sm" onclick="pedidoLembrar('${c.id}')">📲 Lembrar</button></div></div>`;
+}
+function cartaoPedidosAtrasados() {
+  const l = pedidosAtrasados();
+  if (!l.length) return '';
+  const grupos = DB.clientes.map(c => ({ c, l: l.filter(p => p.clienteId === c.id) })).filter(g => g.l.length);
+  return `<div class="card" style="margin-bottom:14px;border-left:3px solid var(--yellow)"><div class="card-header"><div class="card-title">📥 Documentos pedidos que passaram do prazo (${l.length})</div></div><div class="card-body" style="padding:8px">${grupos.map(pedidoGrupoHtml).join('')}</div></div>`;
+}
+// O cliente enviou ou viu com o app aberto: atualiza sem precisar entrar de novo. Devolve true se mudou algo.
+async function atualizarPedidos() {
+  if (!pedidosAbertos().length) return false;
+  const abertos = pedidosAbertos().map(p => p.id), { data, error } = await window._supabase.from('pedidos_documentos').select('*').in('id', abertos.slice(0, 200));
+  if (error) return false;
+  const mudaram = data.map(mapPedido).filter(n => { const p = pedidosTodos().find(x => x.id === n.id); return p && (p.vistoEm !== n.vistoEm || p.recebidoEm !== n.recebidoEm); });
+  if (!mudaram.length) return false;
+  const recebidos = mudaram.filter(p => p.recebidoEm);
+  if (recebidos.length) {
+    const r = await window._supabase.from('arquivos').select('*').in('pedido_id', recebidos.map(p => p.id));
+    if (r.error) return false; // tenta de novo na próxima
+    r.data.forEach(a => { if (!arqTodos().some(x => x.id === a.id)) (DB.arquivos ||= []).push(a); });
+    await carregarArquivosNovos();
+  }
+  mudaram.forEach(n => Object.assign(pedidosTodos().find(p => p.id === n.id), n));
+  recebidos.forEach(p => showToast(`📥 ${esc((pedidoCliente(p) || {}).nome || 'Cliente')} enviou: ${esc(pedidoNome(p))}`, 'success'));
+  updateBadges();
+  return true;
 }

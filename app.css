@@ -624,3 +624,12 @@ textarea.form-input{min-height:84px;}
 .arq-visto.abriu,.arq-visto.viu{color:var(--green);}
 .arq-visto.soviu{color:var(--yellow);}
 td .arq-visto{margin-top:0;min-width:150px;}
+
+/* Pedidos de documento */
+.pd-lista{max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:10px;margin:8px 0 4px;}
+.pd-lista label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);font-size:14px;cursor:pointer;}
+.pd-lista label:last-child{border-bottom:0;}
+.pd-lista label.sem{opacity:.55;cursor:default;}
+.pd-lista input{width:18px;height:18px;flex-shrink:0;}
+.pd-lista span{flex:1;min-width:0;overflow-wrap:anywhere;}
+.arq-espera{border-left-color:var(--yellow);}
