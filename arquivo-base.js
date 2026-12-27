@@ -117,6 +117,40 @@ function arqHonorarioDoMes(c, ano, mes) {
   return { ...base, sit: diasAte(ymdLocal(due)) < 0 ? 'atrasado' : 'aberto', adicionais: adicionaisDe(lancado), valor: Number(lancado && lancado.valor) || c.honorario || 0 };
 }
 
+// ---------- o cliente viu? ----------
+// Junta o que o portal registrou: abriu o PDF, só viu o imposto na lista ou ainda não viu
+function vistoSituacao(c, entrega, arquivos) {
+  if (!entrega) return null;
+  const abriu = arquivos.map(a => a.cliente_viu_em).filter(Boolean).sort()[0];
+  if (abriu) return { sit: 'abriu', em: abriu };
+  if (entrega.vistoEm) return { sit: arquivos.length ? 'soviu' : 'viu', em: entrega.vistoEm };
+  return entrega.acompanha && c && c.portal_token ? { sit: 'nao' } : null;
+}
+function vistoHtml(c, entrega, arquivos) {
+  if (entrega && entrega.feitas) { // cliente com vários impostos marcados um a um
+    const l = entrega.feitas.map(f => ({ nome: f.nome, v: vistoSituacao(c, f.entrega, arqGuias(c.id, f.ref, f.entrega.tipo)) })).filter(x => x.v);
+    const faltam = l.filter(x => x.v.sit === 'nao' || x.v.sit === 'soviu');
+    if (!l.length) return '';
+    return faltam.length ? `<div class="arq-visto nao">⏳ O cliente ainda não abriu: ${faltam.map(x => esc(x.nome)).join(', ')}</div>` : '<div class="arq-visto abriu">👁 O cliente já viu tudo</div>';
+  }
+  const v = vistoSituacao(c, entrega, arquivos || (entrega && entrega.tipo ? arqGuias(c.id, entrega.ref, entrega.tipo) : []));
+  if (!v) return '';
+  const quando = v.em ? arqDataHora(v.em) : '';
+  return `<div class="arq-visto ${v.sit}">${{ abriu: `👁 Cliente abriu a guia em ${quando}`, viu: `👁 Cliente viu no portal em ${quando}`, soviu: `👀 Viu no portal em ${quando}, mas não abriu a guia`, nao: '⏳ O cliente ainda não viu' }[v.sit]}</div>`;
+}
+// Busca só o que os clientes viram desde a última conferida. Devolve true se mudou algo.
+let vistosDesde = Date.now();
+async function atualizarVistos() {
+  const desde = new Date(vistosDesde - 300000).toISOString(), agora = Date.now();
+  const [e, a] = await Promise.all(['entregas_impostos', 'arquivos'].map(t => window._supabase.from(t).select('id,cliente_viu_em').gte('cliente_viu_em', desde)));
+  if (e.error || a.error) return false; // sem internet: fica o que já estava na tela
+  vistosDesde = agora;
+  let mudou = false;
+  e.data.forEach(x => { const y = DB.entregasImpostos.find(z => z.id === x.id); if (y && !y.vistoEm) { y.vistoEm = x.cliente_viu_em; mudou = true; } });
+  a.data.forEach(x => { const y = arqTodos().find(z => z.id === x.id); if (y && !y.cliente_viu_em) { y.cliente_viu_em = x.cliente_viu_em; mudou = true; } });
+  return mudou;
+}
+
 // ---------- pedaços da tela ----------
 const ARQ_SITS = {
   enviado: ['Enviado', 'badge-green'], recebido: ['Recebido', 'badge-green'], falta: ['Falta', 'badge-red'],
@@ -142,7 +176,7 @@ function arqHtmlImposto(l, comCliente = true) {
   const sub = l.entrega ? `Enviado em ${arqEnviadoEm(l)}${l.entrega.valor ? ' · ' + brl(l.entrega.valor) : ''}${l.entrega.obs ? ' · ' + esc(l.entrega.obs) : ''}`
     : l.due ? `${dias < 0 ? 'Era para' : 'Até'} ${l.due.toLocaleDateString('pt-BR')}` : 'PDF guardado, sem envio marcado';
   const enviar = l.impostoId || l.tipo === arqTipoGeral(l.c) ? `<button class="btn ${l.entrega ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="abrirEnviarImposto('${l.c.id}','${l.impostoId || l.tipo}','${l.ref}')">${l.entrega ? '📎 Pôr PDF' : '📤 Enviar'}</button>` : '';
-  return arqLinhaHtml(l, comCliente, esc(l.nome), `<div class="arq-sub">${sub}</div>${arqChips(l.arquivos) || (l.entrega ? '<div class="arq-sub">Sem PDF guardado</div>' : '')}`,
+  return arqLinhaHtml(l, comCliente, esc(l.nome), `<div class="arq-sub">${sub}</div>${arqChips(l.arquivos) || (l.entrega ? '<div class="arq-sub">Sem PDF guardado</div>' : '')}${vistoHtml(l.c, l.entrega, l.arquivos)}`,
     enviar + (l.entrega && l.entrega.id && !l.entrega.geral ? `<button class="btn btn-secondary btn-sm" onclick="desfazerImpostoEntregue('${l.entrega.id}')" title="Marcar como não enviado" aria-label="Marcar como não enviado">↺</button>` : ''));
 }
 function arqHtmlMovimento(l, comCliente = true) {

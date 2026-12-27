@@ -361,7 +361,7 @@ const ABAS = {
     const faltam = geral ? [] : D.impostos.filter(i => !daqui.some(e => String(e.tipo).replace(/^(imp|parc)-/, '') === String(i.id)));
     const antes = D.entregas.filter(e => !daqui.includes(e)), meses = [...new Set(antes.map(e => chaveRef(e.ref)))].sort().reverse();
     const usadas = new Set(D.entregas.flatMap(e => guiasDe(e).map(d => d.i))), soltas = docsDe('imposto').filter(d => !usadas.has(d.i));
-    return `<div class="grade duas"><section class="card"><h2>🧾 ${mes}</h2>${daqui.map(linhaEntrega).join('')}${faltam.map(i => `<div class="linha"><div class="meio"><b>${esc(i.nome_imposto)}</b><span class="sub">O escritório ainda não enviou</span></div><span class="selo pend">Aguardando</span></div>`).join('')}${daqui.length + faltam.length ? '' : '<p class="vazio">Nenhum imposto neste mês.</p>'}</section>
+    return `<div class="grade duas"><section class="card"><h2>🧾 ${mes}</h2>${daqui.map(linhaEntrega).join('')}${faltam.map(i => `<div class="linha"><div class="meio"><b>${esc(i.nome_imposto)}</b><span class="sub">O escritório ainda não enviou</span></div><span class="selo pend">Aguardando</span></div>`).join('')}${daqui.length + faltam.length ? '' : '<p class="vazio">Nenhum imposto neste mês.</p>'}<p class="sub" style="margin-top:12px">O escritório consegue ver quando você abre uma guia.</p></section>
       <section class="card"><h2>Meses anteriores</h2>${meses.map(k => { const l = antes.filter(e => chaveRef(e.ref) === k); return `<div class="mes-titulo">${esc(l[0].ref)}</div>${l.map(linhaEntrega).join('')}`; }).join('') || '<p class="vazio">Ainda não há histórico.</p>'}
         ${soltas.length ? `<div class="mes-titulo">Outras guias</div>${soltas.map(linhaDoc).join('')}` : ''}</section></div>`;
   },
@@ -392,6 +392,22 @@ function mostrar() {
     <main><nav class="menu" aria-label="Partes do portal">${MENU.map(([id, ic, nome]) => `<button onclick="ir('${id}')" ${aba === id ? 'aria-current="page"' : ''}><span>${ic}</span>${nome}</button>`).join('')}</nav><div id="conteudo">${ABAS[aba]()}</div>
     ${e.telefone || e.email ? `<p class="sub" style="text-align:center;padding:20px 0">${[e.telefone, e.email].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</main>`;
   pintarAvisos();
+  verImpostos();
+}
+// Conta para o escritório que o cliente viu o imposto ou abriu a guia. Se falhar, o portal continua normal.
+const jaVistos = new Set();
+// O próprio escritório olhando o portal, no aparelho em que usa o Fluxo Contábil, não conta como cliente
+function ehEscritorio() { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token/.test(k)); } catch (e) { return false; } }
+const verImpostos = () => { if (D && aba === 'impostos') marcarVisto(D.entregas.map(x => x.id).filter(Boolean)); };
+document.addEventListener('visibilitychange', verImpostos); // abriu em segundo plano e só olhou depois
+async function marcarVisto(entregas, arquivo) {
+  const novas = entregas.filter(id => !jaVistos.has(id));
+  if (document.hidden || ehEscritorio() || (!novas.length && (!arquivo || jaVistos.has(arquivo)))) return;
+  [...novas, arquivo].forEach(id => id && jaVistos.add(id));
+  try {
+    const { error } = await banco.rpc('portal_viu', { p_token: token, p_entregas: novas, p_arquivo: arquivo || null });
+    if (error) throw error;
+  } catch (e) { console.error('visto', e); [...novas, arquivo].forEach(id => jaVistos.delete(id)); }
 }
 function ir(qual) { aba = qual; mostrar(); scrollTo(0, 0); }
 
@@ -409,6 +425,7 @@ async function verDoc(i, botao) {
     v.querySelector('button').onclick = () => { v.remove(); URL.revokeObjectURL(url); };
     document.body.append(v);
     v.querySelector('button').focus();
+    if (docCat(d) === 'imposto') marcarVisto([], d.id);
   } catch (e) { console.error(e); avisar('Não foi possível abrir. Tente de novo.'); }
   botao.disabled = false;
 }
@@ -471,6 +488,7 @@ async function baixar(i, botao) {
     a.href = URL.createObjectURL(data); a.download = d.nome;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    if (docCat(d) === 'imposto') marcarVisto([], d.id);
   } catch (e) { console.error(e); avisar('Não foi possível baixar. Tente de novo.'); }
   botao.disabled = false;
 }
@@ -603,7 +621,7 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { vistoEm = Date.now(); return; }
   if (D && Date.now() - vistoEm > 60000 && !document.querySelector('.recibo, .folha')) { try { if (await buscar()) mostrar(); else abrir(); } catch (e) {} }
 });
-const situacao = () => D ? JSON.stringify([D.pendentes.map(p => [p.ref, p.valor, p.conferindo]), D.pagos.map(p => p.id), D.documentos.length, D.entregas.length, D.enviados.length]) : '';
+const situacao = () => D ? JSON.stringify([D.pendentes.map(p => [p.ref, p.valor, p.conferindo]), D.pagos.map(p => p.id), D.documentos.map(d => d.id), D.entregas.map(x => x.id), D.enviados.length]) : '';
 setInterval(async () => {
   if (!D || document.hidden || document.querySelector('.recibo, .folha') || document.activeElement?.id === 'obs') return;
   const antes = situacao(), abertos = D.pendentes.map(p => chaveRef(p.ref));

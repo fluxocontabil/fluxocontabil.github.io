@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -648,8 +648,8 @@
 </div>
 
 <script src="comum.js?v=2"></script>
-<script src="dados.js?v=1"></script>
-<script src="arquivo-base.js?v=3"></script>
+<script src="dados.js?v=2"></script>
+<script src="arquivo-base.js?v=4"></script>
 <script src="arquivo.js?v=2"></script>
 <script>
 // ============================================================
@@ -697,6 +697,18 @@ document.addEventListener('visibilitychange', async () => {
   planoVistoEm = Date.now();
   if (await buscarPlano() && meuPlano && meuPlano.situacao === 'bloqueada') mostrarBloqueio();
 });
+// Telas que mostram se o cliente viu a guia: confere ao voltar para o app e a cada minuto
+const TELAS_VISTO = ['arquivo', 'entregar-impostos', 'parcelamento', 'cliente-detail'];
+async function conferirVistos() {
+  if (document.hidden || !TELAS_VISTO.includes(currentPage) || Date.now() - vistosDesde < 50000 || document.getElementById('app').style.display !== 'flex') return;
+  try { if (!await atualizarVistos()) return; } catch (e) { return; }
+  // não redesenha enquanto a pessoa digita ou está com uma janela aberta; aparece na próxima troca de tela
+  if (document.querySelector('.modal-overlay.open') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+  const area = document.getElementById('page-area'), y = area.scrollTop;
+  renderPage(currentPage); area.scrollTop = y;
+}
+document.addEventListener('visibilitychange', conferirVistos);
+setInterval(conferirVistos, 60000);
 async function entrarNoApp() {
   const planoOk = await buscarPlano();
   if (planoOk && meuPlano && meuPlano.situacao === 'bloqueada') { await mostrarBloqueio(); return; }
@@ -1099,6 +1111,7 @@ function renderDetalheObrigacoes(c, impostos) {
         <div class="alert-dot" style="background:${cor}"></div>
         <div><div class="obrig-name">${esc(i.nome)}</div>
           <div class="obrig-due">${entrega ? `Entregue em ${dataBr(entrega.entregueEm)}${entrega.valor ? ' · ' + brl(entrega.valor) : ''}` : `Dia ${due.getDate()}`}</div>
+          ${vistoHtml(c, entrega)}
           ${anteriores.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${anteriores.map(m => `<button class="btn btn-danger btn-sm" onclick="abrirConfirmarEntrega('${i.id}','${m.ref}')">Falta ${m.ref}</button>`).join('')}</div>` : ''}
         </div>
       </div>
@@ -1116,8 +1129,8 @@ function renderDetalheObrigacoes(c, impostos) {
   return `<div class="section-title">Impostos de ${refAtual}</div>
   ${impostos.length ? impostos.map(renderItem).join('') : '<div style="color:var(--text3);font-size:13px">Nenhum imposto cadastrado. Adicione na aba Impostos.</div>'}
   <div class="section-title" style="margin-top:20px">Histórico de entregas</div>
-  ${historico.length ? `<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Mês</th><th>Imposto</th><th>Entregue em</th><th>Valor</th><th>Obs.</th></tr></thead><tbody>
-    ${historico.map(e => `<tr><td class="td-main">${esc(e.ref)}</td><td>${esc(nomeEntrega(e))}</td><td>${dataBr(e.entregueEm)}</td><td>${e.valor ? brl(e.valor) : '—'}</td><td>${esc(e.obs) || '—'}</td></tr>`).join('')}
+  ${historico.length ? `<div class="table-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Mês</th><th>Imposto</th><th>Entregue em</th><th>Valor</th><th>Cliente viu?</th><th>Obs.</th></tr></thead><tbody>
+    ${historico.map(e => `<tr><td class="td-main">${esc(e.ref)}</td><td>${esc(nomeEntrega(e))}</td><td>${dataBr(e.entregueEm)}</td><td>${e.valor ? brl(e.valor) : '—'}</td><td>${vistoHtml(c, e) || '—'}</td><td>${esc(e.obs) || '—'}</td></tr>`).join('')}
   </tbody></table></div>` : '<div style="color:var(--text3);font-size:13px">Nenhuma entrega registrada ainda.</div>'}`;
 }
 
@@ -1525,8 +1538,8 @@ function calcImpostosResumo(ano, mes) {
     const entrega = DB.entregasImpostos.find(e => e.clienteId===c.id && e.ref===mesRef && e.tipo===tipo);
     if (entrega) return { c, entrega };
     // Todos os impostos marcados um a um na ficha = cliente entregue
-    const feitas = DB.impostosCustom.filter(i => i.clienteId===c.id && !ehParcelamento(i)).map(i => entregaDoImposto(i, mesRef));
-    if (feitas.length && feitas.every(Boolean)) return { c, entrega: { id: null, entregueEm: feitas.map(f => f.entregueEm).sort().pop() } };
+    const feitas = DB.impostosCustom.filter(i => i.clienteId===c.id && !ehParcelamento(i)).map(i => ({ nome: i.nome || 'Imposto', ref: mesRef, entrega: entregaDoImposto(i, mesRef) }));
+    if (feitas.length && feitas.every(f => f.entrega)) return { c, entrega: { id: null, feitas, entregueEm: feitas.map(f => f.entrega.entregueEm).sort().pop() } };
     return { c, entrega: undefined };
   });
 
@@ -1638,7 +1651,7 @@ function renderEntregarImpostos() {
   const rowMei = ({c,entrega}) => `<div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap">
       <div style="flex:1;min-width:180px">
         <div style="font-weight:600;font-size:14px;cursor:pointer" onclick="openClienteDetail('${c.id}','impostos')">${c.nome}</div>
-        ${entrega?`<div style="font-size:12px;color:var(--text3);margin-top:2px">Entregue em ${new Date(entrega.entregueEm+'T12:00').toLocaleDateString('pt-BR')}</div>`:''}
+        ${entrega?`<div style="font-size:12px;color:var(--text3);margin-top:2px">Entregue em ${new Date(entrega.entregueEm+'T12:00').toLocaleDateString('pt-BR')}</div>${vistoHtml(c, entrega)}`:''}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto">
         ${entrega ? botaoDesfazerEntrega(entrega, c.id) : `
@@ -1653,7 +1666,7 @@ function renderEntregarImpostos() {
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap">
       <div style="flex:1;min-width:180px">
         <div style="font-weight:600;font-size:14px;cursor:pointer" onclick="openClienteDetail('${c.id}','impostos')">${c.nome}</div>
-        <div style="font-size:12px;color:var(--text3);margin-top:2px">${label ? `Impostos: ${label}` : 'Nenhum imposto cadastrado neste cliente'}${entrega?` · Entregue em ${new Date(entrega.entregueEm+'T12:00').toLocaleDateString('pt-BR')}`:''}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px">${label ? `Impostos: ${label}` : 'Nenhum imposto cadastrado neste cliente'}${entrega?` · Entregue em ${new Date(entrega.entregueEm+'T12:00').toLocaleDateString('pt-BR')}`:''}</div>${vistoHtml(c, entrega)}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto">
         ${entrega ? botaoDesfazerEntrega(entrega, c.id) : `
@@ -1789,7 +1802,7 @@ function renderParcelamento() {
           ${dataEntregaMes?`<span>📬 Entrega: ${dataEntregaMes.toLocaleDateString('pt-BR')}</span>`:''}
           ${dataVencMes?`<span>💳 Vencimento: ${dataVencMes.toLocaleDateString('pt-BR')}</span>`:''}
           ${entrega?`<span>✅ Entregue em ${new Date(entrega.entregueEm+'T12:00').toLocaleDateString('pt-BR')}</span>`:''}
-        </div>
+        </div>${vistoHtml(c, entrega)}
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;margin-left:auto">
         ${entrega ? botaoDesfazerEntrega(entrega, c.id) : `<button class="btn btn-success btn-sm" onclick="marcarImpostoEntregue('${c.id}','${tipoEntrega}')">✓ Entregue</button>`}

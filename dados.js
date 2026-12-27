@@ -34,7 +34,7 @@ async function buscarTudo(tabela, ordem) {
 }
 
 function mapEntrega(x) {
-  return { id: x.id, clienteId: x.cliente_id, ref: x.ref, tipo: x.tipo, entregueEm: x.entregue_em, valor: x.valor ?? null, obs: x.obs || '', registradoEm: x.registrado_em || null };
+  return { id: x.id, clienteId: x.cliente_id, ref: x.ref, tipo: x.tipo, entregueEm: x.entregue_em, valor: x.valor ?? null, obs: x.obs || '', registradoEm: x.registrado_em || null, vistoEm: x.cliente_viu_em || null, acompanha: !!x.acompanha_visto };
 }
 
 function mapPagamento(h) {
